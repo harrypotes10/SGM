@@ -45,6 +45,7 @@ class CajaRepository:
             Pago.venta_id == Venta.id
         ).filter(
             Venta.sesion_caja_id == sesion_id,
+            Venta.estado == "Confirmada",
             Pago.metodo_pago == "Efectivo"
         ).all()
 

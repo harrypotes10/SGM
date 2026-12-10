@@ -1,5 +1,5 @@
 
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from datetime import datetime
 
 from app.models.sesion_caja import SesionCaja
@@ -53,7 +53,7 @@ class CajaService:
 
             if not saldo_inicial.is_finite() or saldo_inicial < 0:
                 raise ValueError()
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, InvalidOperation):
             raise ValueError("El saldo inicial debe ser un valor válido y positivo")
 
         try:
@@ -107,10 +107,18 @@ class CajaService:
 
             if not importe.is_finite() or importe <= 0:
                 raise ValueError()
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, InvalidOperation):
             raise ValueError("El importe debe ser mayor que cero")
 
         try:
+            if tipo == "Egreso":
+                efectivo = sum((p.importe for p in CajaRepository.obtener_pagos_efectivo(sesion_id)), Decimal("0.00"))
+                movimientos = CajaRepository.obtener_movimientos(sesion_id)
+                ingresos = sum((m.importe for m in movimientos if m.tipo == "Ingreso"), Decimal("0.00"))
+                egresos = sum((m.importe for m in movimientos if m.tipo == "Egreso"), Decimal("0.00"))
+                if importe > sesion.saldo_inicial + efectivo + ingresos - egresos:
+                    raise ValueError("Efectivo insuficiente para el egreso")
+
             movimiento = MovimientoCaja(
                 sesion_caja_id=sesion_id,
                 usuario_id=usuario_id,
@@ -150,7 +158,7 @@ class CajaService:
 
             if not saldo_contado.is_finite() or saldo_contado < 0:
                 raise ValueError()
-        except (ValueError, TypeError):
+        except (ValueError, TypeError, InvalidOperation):
             raise ValueError("El saldo contado debe ser un valor válido y positivo")
 
         try:
