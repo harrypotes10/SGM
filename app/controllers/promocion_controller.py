@@ -41,10 +41,20 @@ estado_input = promocion_ns.model("EstadoPromocion", {
 @promocion_ns.route("/")
 class PromocionesLista(Resource):
 
+    @promocion_ns.doc(security="Bearer")
+    @promocion_ns.response(200, "Operacion exitosa")
+    @promocion_ns.response(401, "Autenticacion requerida o invalida")
+    @promocion_ns.response(403, "Permiso insuficiente")
+    @promocion_ns.response(503, "Configuracion de autenticacion no disponible")
     @promocion_ns.marshal_list_with(promocion_model)
     def get(self):
         return PromocionService.obtener_todas()
 
+    @promocion_ns.doc(security="Bearer")
+    @promocion_ns.response(201, "Operacion exitosa")
+    @promocion_ns.response(401, "Autenticacion requerida o invalida")
+    @promocion_ns.response(403, "Permiso insuficiente")
+    @promocion_ns.response(503, "Configuracion de autenticacion no disponible")
     @promocion_ns.expect(promocion_input, validate=True)
     @promocion_ns.marshal_with(promocion_model, code=201)
     def post(self):
@@ -61,6 +71,11 @@ class PromocionesLista(Resource):
 @promocion_ns.route("/<int:promocion_id>")
 class PromocionDetalle(Resource):
 
+    @promocion_ns.doc(security="Bearer")
+    @promocion_ns.response(200, "Operacion exitosa")
+    @promocion_ns.response(401, "Autenticacion requerida o invalida")
+    @promocion_ns.response(403, "Permiso insuficiente")
+    @promocion_ns.response(503, "Configuracion de autenticacion no disponible")
     @promocion_ns.marshal_with(promocion_model)
     def get(self, promocion_id):
         try:
@@ -73,6 +88,11 @@ class PromocionDetalle(Resource):
 @promocion_ns.route("/<int:promocion_id>/estado")
 class PromocionEstado(Resource):
 
+    @promocion_ns.doc(security="Bearer")
+    @promocion_ns.response(200, "Operacion exitosa")
+    @promocion_ns.response(401, "Autenticacion requerida o invalida")
+    @promocion_ns.response(403, "Permiso insuficiente")
+    @promocion_ns.response(503, "Configuracion de autenticacion no disponible")
     @promocion_ns.expect(estado_input, validate=True)
     @promocion_ns.marshal_with(promocion_model)
     def patch(self, promocion_id):

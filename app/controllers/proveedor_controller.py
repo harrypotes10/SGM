@@ -60,6 +60,11 @@ def convertir_proveedor(proveedor):
 @proveedor_ns.route("/")
 class ProveedorListaResource(Resource):
 
+    @proveedor_ns.doc(security="Bearer")
+    @proveedor_ns.response(200, "Operacion exitosa")
+    @proveedor_ns.response(401, "Autenticacion requerida o invalida")
+    @proveedor_ns.response(403, "Permiso insuficiente")
+    @proveedor_ns.response(503, "Configuracion de autenticacion no disponible")
     @proveedor_ns.doc(description="Lista todos los proveedores")
     def get(self):
         proveedores = ProveedorService.obtener_todos()
@@ -69,6 +74,11 @@ class ProveedorListaResource(Resource):
             for proveedor in proveedores
         ], 200
 
+    @proveedor_ns.doc(security="Bearer")
+    @proveedor_ns.response(201, "Operacion exitosa")
+    @proveedor_ns.response(401, "Autenticacion requerida o invalida")
+    @proveedor_ns.response(403, "Permiso insuficiente")
+    @proveedor_ns.response(503, "Configuracion de autenticacion no disponible")
     @proveedor_ns.expect(proveedor_model, validate=True)
     @proveedor_ns.doc(description="Registra un nuevo proveedor")
     def post(self):
@@ -90,6 +100,11 @@ class ProveedorListaResource(Resource):
 @proveedor_ns.route("/<int:proveedor_id>")
 class ProveedorResource(Resource):
 
+    @proveedor_ns.doc(security="Bearer")
+    @proveedor_ns.response(200, "Operacion exitosa")
+    @proveedor_ns.response(401, "Autenticacion requerida o invalida")
+    @proveedor_ns.response(403, "Permiso insuficiente")
+    @proveedor_ns.response(503, "Configuracion de autenticacion no disponible")
     @proveedor_ns.doc(description="Consulta un proveedor por su ID")
     def get(self, proveedor_id):
         try:
@@ -99,6 +114,11 @@ class ProveedorResource(Resource):
         except ValueError as error:
             return {"mensaje": str(error)}, 404
 
+    @proveedor_ns.doc(security="Bearer")
+    @proveedor_ns.response(200, "Operacion exitosa")
+    @proveedor_ns.response(401, "Autenticacion requerida o invalida")
+    @proveedor_ns.response(403, "Permiso insuficiente")
+    @proveedor_ns.response(503, "Configuracion de autenticacion no disponible")
     @proveedor_ns.expect(proveedor_actualizar_model, validate=True)
     @proveedor_ns.doc(description="Actualiza los datos de un proveedor")
     def put(self, proveedor_id):
@@ -119,6 +139,11 @@ class ProveedorResource(Resource):
         except Exception:
             return {"mensaje": "Error al actualizar el proveedor"}, 500
 
+    @proveedor_ns.doc(security="Bearer")
+    @proveedor_ns.response(200, "Operacion exitosa")
+    @proveedor_ns.response(401, "Autenticacion requerida o invalida")
+    @proveedor_ns.response(403, "Permiso insuficiente")
+    @proveedor_ns.response(503, "Configuracion de autenticacion no disponible")
     @proveedor_ns.expect(estado_model, validate=True)
     @proveedor_ns.doc(description="Cambia el estado de un proveedor")
     def patch(self, proveedor_id):
@@ -141,6 +166,11 @@ class ProveedorResource(Resource):
         except Exception:
             return {"mensaje": "Error al cambiar el estado"}, 500
 
+    @proveedor_ns.doc(security="Bearer")
+    @proveedor_ns.response(200, "Operacion exitosa")
+    @proveedor_ns.response(401, "Autenticacion requerida o invalida")
+    @proveedor_ns.response(403, "Permiso insuficiente")
+    @proveedor_ns.response(503, "Configuracion de autenticacion no disponible")
     @proveedor_ns.doc(description="Elimina un proveedor")
     def delete(self, proveedor_id):
         try:

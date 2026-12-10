@@ -26,11 +26,21 @@ compra_model = cliente_ns.model('CompraCliente', {
 
 @cliente_ns.route('/')
 class Clientes(Resource):
+    @cliente_ns.doc(security="Bearer")
+    @cliente_ns.response(200, "Operacion exitosa")
+    @cliente_ns.response(401, "Autenticacion requerida o invalida")
+    @cliente_ns.response(403, "Permiso insuficiente")
+    @cliente_ns.response(503, "Configuracion de autenticacion no disponible")
     @cliente_ns.marshal_list_with(cliente_model)
     def get(self):
         """RF-19 Consultar clientes registrados."""
         return ClienteService.obtener_todos()
 
+    @cliente_ns.doc(security="Bearer")
+    @cliente_ns.response(201, "Operacion exitosa")
+    @cliente_ns.response(401, "Autenticacion requerida o invalida")
+    @cliente_ns.response(403, "Permiso insuficiente")
+    @cliente_ns.response(503, "Configuracion de autenticacion no disponible")
     @cliente_ns.expect(cliente_input, validate=True)
     @cliente_ns.marshal_with(cliente_model, code=201)
     @cliente_ns.response(400, 'Datos inválidos')
@@ -47,6 +57,11 @@ class Clientes(Resource):
 
 @cliente_ns.route('/<int:cliente_id>')
 class ClienteDetalle(Resource):
+    @cliente_ns.doc(security="Bearer")
+    @cliente_ns.response(200, "Operacion exitosa")
+    @cliente_ns.response(401, "Autenticacion requerida o invalida")
+    @cliente_ns.response(403, "Permiso insuficiente")
+    @cliente_ns.response(503, "Configuracion de autenticacion no disponible")
     @cliente_ns.marshal_with(cliente_model)
     @cliente_ns.response(404, 'Cliente no encontrado')
     def get(self, cliente_id):
@@ -59,6 +74,11 @@ class ClienteDetalle(Resource):
 
 @cliente_ns.route('/<int:cliente_id>/historial')
 class ClienteHistorial(Resource):
+    @cliente_ns.doc(security="Bearer")
+    @cliente_ns.response(200, "Operacion exitosa")
+    @cliente_ns.response(401, "Autenticacion requerida o invalida")
+    @cliente_ns.response(403, "Permiso insuficiente")
+    @cliente_ns.response(503, "Configuracion de autenticacion no disponible")
     @cliente_ns.param('inicio', 'Fecha inicial UTC YYYY-MM-DD', required=True)
     @cliente_ns.param('fin', 'Fecha final UTC YYYY-MM-DD', required=True)
     @cliente_ns.marshal_list_with(compra_model)

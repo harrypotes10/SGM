@@ -66,6 +66,9 @@ def create_app():
     api.add_namespace(auth_ns, path="/api/auth")
     api.add_namespace(usuario_ns, path="/api/usuarios")
 
+    from app.authorization import controlar_acceso
+    app.before_request(controlar_acceso)
+
     @app.route("/")
     def inicio():
         return """
@@ -81,7 +84,8 @@ def create_app():
 
             return "Conexion con PostgreSQL exitosa."
 
-        except Exception as e:
-            return f"Error de conexion: {str(e)}", 500
+        except Exception:
+            app.logger.exception("Error de conexion a la base de datos")
+            return "Error de conexion a la base de datos.", 500
 
     return app

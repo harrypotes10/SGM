@@ -23,7 +23,7 @@ Integrantes: Moreno Isaac y Harry Potes. Backend académico de una sucursal, bas
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
-Las cuatro pruebas de integración usan SQLite temporal en memoria, sin modificar PostgreSQL. Ejecutarlas también en el equipo del grupo y probar manualmente Swagger contra PostgreSQL; no prueban bloqueo concurrente ni migraciones PostgreSQL. Ver [guía y trazabilidad](docs/pruebas-y-trazabilidad.md).
+Las pruebas automatizadas usan SQLite temporal en memoria, sin modificar PostgreSQL. Ejecutarlas también en el equipo del grupo y probar manualmente Swagger contra PostgreSQL; no prueban bloqueo concurrente ni migraciones PostgreSQL. Ver [guía y trazabilidad](docs/pruebas-y-trazabilidad.md).
 
 ## Servicios añadidos
 - `POST /api/clientes/`, `GET /api/clientes/`, `GET /api/clientes/{cliente_id}`; `GET /api/clientes/{cliente_id}/historial?inicio=YYYY-MM-DD&fin=YYYY-MM-DD`.
@@ -31,11 +31,22 @@ Las cuatro pruebas de integración usan SQLite temporal en memoria, sin modifica
 - `PATCH /api/inventario/productos/{producto_id}/categoria`.
 - Caja: rechazo de egreso superior al efectivo disponible; cálculo basado en pagos confirmados.
 
+## Autenticación y permisos (RNF-03)
+
+- Crear el administrador local, si no existe, con `python -m scripts.crear_admin`.
+- Iniciar sesión en `POST /api/auth/login` y en Swagger usar Authorize con `Bearer ` seguido del token. No publicar tokens ni contraseñas.
+- Las operaciones de `/api/` requieren token, salvo el inicio de sesión. Las nuevas rutas deben incorporarse explícitamente en `app/authorization.py`.
+- El administrador puede supervisar todas las operaciones actuales; los demás perfiles tienen permisos limitados.
+- El cajero opera ventas, apertura/cierre y registro de clientes; puede consultar productos, promociones y caja. El historial de compras, ajustes de stock, ingresos/egresos y reportes son administrativos (RF-10, RF-18, RF-20, RF-21 a RF-24).
+- El bodeguero gestiona proveedores, consulta inventario y registra recepciones. No puede ajustar existencias manualmente ni operar ventas/caja.
+- En ventas, caja, ajustes y recepciones, el actor se obtiene del token. `usuario_id` es opcional por compatibilidad; si se envía y no coincide, se rechaza con 403.
+- Sin token válido: 401. Con token válido y permiso insuficiente: 403. Swagger sigue accesible localmente para documentar la API. No exponer el servidor de desarrollo en Internet.
+
 ## Trabajo colaborativo
 Consultar Issues y pull requests para los responsables reales, cambios y pruebas. Propuesta de reparto: Harry, módulos originales y revisión de integración; Isaac, clientes, reportes, pruebas de caja y documentación. Registrar contribuciones efectivas con commits propios, no atribuir trabajo ajeno. Declarar asistencia de IA según T02.03.
 
 ## Limitaciones de la versión
-El código base recibido no implementa autenticación/roles efectivos (recibe usuario_id), ni expone registro de usuarios/productos, generación de etiquetas, consulta de ticket o facturación; tampoco asegura apertura de caja única ante concurrencia ni registra auditoría completa. Revisar además pedidos y recepción, pago informado, manejo de errores, seguridad y requisitos no funcionales. Los informes agrupan por nombre/categoría actuales; fechas en UTC por coherencia con el modelo existente. No hay proveedor fiscal real, HTTPS ni mediciones de rendimiento/disponibilidad verificadas. Usar solo datos ficticios y entorno local hasta resolver seguridad. No afirmar cobertura total de la SRS.
+La API incorpora autenticación y autorización por operación. Todavía no expone registro de productos, generación de etiquetas, consulta de ticket o facturación; tampoco asegura apertura de caja única ante concurrencia ni registra auditoría completa. Los permisos se aplican por rol, no por propiedad individual de cada venta o sesión de caja. Revisar además pedidos y recepción, pago informado, manejo de errores, seguridad y requisitos no funcionales. Los informes agrupan por nombre/categoría actuales; fechas en UTC por coherencia con el modelo existente. No hay proveedor fiscal real, HTTPS ni mediciones de rendimiento/disponibilidad verificadas. Usar solo datos ficticios y entorno local hasta resolver seguridad. No afirmar cobertura total de la SRS.
 
 ## Documentación del proyecto
 

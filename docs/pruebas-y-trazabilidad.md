@@ -102,3 +102,20 @@ Se identificó la necesidad de incorporar la categoría de productos para cumpli
 Posteriormente, se ejecutaron cuatro pruebas automatizadas, obteniendo resultados satisfactorios. También se verificó la integración con PostgreSQL y se realizaron pruebas funcionales mediante Swagger para comprobar el comportamiento de los servicios.
 
 La inteligencia artificial fue utilizada como apoyo durante el desarrollo. La revisión, ejecución, integración y validación de los cambios se realizaron en el entorno de trabajo del estudiante.
+
+## Plan de verificación de autorización (Issue #4)
+
+La política usa los actores de la SRS (secciones 3.2.1–3.2.3 y RNF-03). Como decisión de implementación, el administrador tiene acceso de supervisión; el cajero puede consultar catálogo y promociones. La política se aplica por operación y no constituye control individual de propiedad de recursos.
+
+| Escenario | Resultado esperado |
+|---|---|
+| Consultar reporte sin token | 401 |
+| Consultar reporte o ajustar stock con token de cajero | 403 |
+| Consultar productos con token de bodeguero | 200 |
+| Registrar ingreso/egreso con token de cajero | 403 |
+| Consultar historial de compras con token de cajero | 403 |
+| Abrir caja usando el ID de otro usuario | 403, sin nueva sesión |
+| Abrir caja sin usuario_id con token de cajero | 201, actor tomado del token |
+| Consultar reporte con token de administrador | 200 |
+
+Pruebas automatizadas añadidas: cobertura de rutas sin token, permisos por rol, identidad del actor, movimientos administrativos y documentación Swagger. Las pruebas anteriores se adaptan a tokens reales y a la separación de perfiles. Ejecutar el conjunto completo y registrar los resultados reales antes de cerrar el Issue. HTTPS, auditoría completa, concurrencia y verificación de los demás RNF siguen pendientes.
