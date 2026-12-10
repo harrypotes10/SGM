@@ -49,26 +49,33 @@ class Login(Resource):
 
 @usuario_ns.route('/')
 class Usuarios(Resource):
+
+    @usuario_ns.response(200, "Consulta exitosa")
     @usuario_ns.response(401, 'Autenticacion requerida o invalida')
     @usuario_ns.response(403, 'Permiso insuficiente')
     @usuario_ns.response(503, 'Configuracion de autenticacion no disponible')
     @usuario_ns.doc(security='Bearer')
     @requiere_admin
     def get(self):
-        return [UsuarioService.datos_publicos(u) for u in UsuarioRepository.listar()], 200
-    
-    @usuario_ns.response(200, "Consulta exitosa")
-    @usuario_ns.response(401, 'Autenticacion requerida o invalida')
-    @usuario_ns.response(403, 'Permiso insuficiente')
-    @usuario_ns.response(503, 'Configuracion de autenticacion no disponible')
-    @usuario_ns.doc(security='Bearer')
+        return [
+            UsuarioService.datos_publicos(u)
+            for u in UsuarioRepository.listar()
+        ], 200
+
     @usuario_ns.response(201, "Usuario creado")
     @usuario_ns.response(400, "Solicitud invalida")
+    @usuario_ns.response(401, 'Autenticacion requerida o invalida')
+    @usuario_ns.response(403, 'Permiso insuficiente')
     @usuario_ns.response(409, "Correo duplicado o conflicto de datos")
+    @usuario_ns.response(503, 'Configuracion de autenticacion no disponible')
+    @usuario_ns.doc(security='Bearer')
     @usuario_ns.expect(crear_model, validate=True)
     @requiere_admin
     def post(self):
-        u = UsuarioService.crear(request.get_json(), actor=g.usuario)
+        u = UsuarioService.crear(
+            request.get_json(),
+            actor=g.usuario
+        )
         return UsuarioService.datos_publicos(u), 201
 
 
