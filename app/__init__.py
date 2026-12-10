@@ -25,7 +25,8 @@ def create_app():
         version="1.0",
         title="Sistema de Gestion de Minimercado",
         description="API REST del sistema SGM",
-        doc="/swagger"
+        doc="/swagger",
+        authorizations={"Bearer": {"type": "apiKey", "in": "header", "name": "Authorization", "description": "Escriba Bearer seguido de un espacio y el token."}}
     )
 
     # Registro del modulo Configuracion
@@ -60,6 +61,10 @@ def create_app():
 
     from app.controllers.reporte_controller import reporte_ns
     api.add_namespace(reporte_ns, path="/api/reportes")
+
+    from app.controllers.usuario_controller import auth_ns, usuario_ns
+    api.add_namespace(auth_ns, path="/api/auth")
+    api.add_namespace(usuario_ns, path="/api/usuarios")
 
     @app.route("/")
     def inicio():
