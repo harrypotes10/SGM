@@ -36,3 +36,17 @@ Consultar Issues y pull requests para los responsables reales, cambios y pruebas
 
 ## Limitaciones de la versión
 El código base recibido no implementa autenticación/roles efectivos (recibe usuario_id), ni expone registro de usuarios/productos, generación de etiquetas, consulta de ticket o facturación; tampoco asegura apertura de caja única ante concurrencia ni registra auditoría completa. Revisar además pedidos y recepción, pago informado, manejo de errores, seguridad y requisitos no funcionales. Los informes agrupan por nombre/categoría actuales; fechas en UTC por coherencia con el modelo existente. No hay proveedor fiscal real, HTTPS ni mediciones de rendimiento/disponibilidad verificadas. Usar solo datos ficticios y entorno local hasta resolver seguridad. No afirmar cobertura total de la SRS.
+
+## Documentación del proyecto
+
+El desarrollo del Sistema de Gestión de Minimercado se fundamenta en los documentos elaborados durante las actividades T02.01 y T02.02 de la asignatura Ingeniería de Software.
+
+| Documento | Descripción |
+|---|---|
+| [SRS - T02.01](docs/SRS-T02.01.pdf) | Especificación de los 24 requerimientos funcionales y 9 requerimientos no funcionales, incluyendo criterios de aceptación. |
+| [SDD - T02.02](docs/SDD-T02.02.pdf) | Descripción de la arquitectura, decisiones de diseño, diagramas UML y modelo entidad-relación. |
+| [Pruebas funcionales y trazabilidad](docs/pruebas-y-trazabilidad.md) | Matriz de trazabilidad, procedimientos de prueba, resultados obtenidos y declaración de uso de inteligencia artificial. |
+
+La implementación utiliza una arquitectura por capas, organizada como un monolito modular, manteniendo la separación de responsabilidades entre modelos, repositorios, servicios y controladores.
+
+Los requerimientos implementados y pendientes se gestionan mediante GitHub Issues, control de versiones y solicitudes de integración (Pull Requests).
