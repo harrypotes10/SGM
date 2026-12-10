@@ -1,11 +1,14 @@
+
 from flask_migrate import Migrate
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
+from flask_restx import Api
 from sqlalchemy import text
 from config import Config
 
 db = SQLAlchemy()
 migrate = Migrate()
+
 
 def create_app():
     app = Flask(__name__)
@@ -13,12 +16,30 @@ def create_app():
 
     db.init_app(app)
     migrate.init_app(app, db)
+
     from app import models
+
+    # Configuracion de la documentacion Swagger
+    api = Api(
+        app,
+        version="1.0",
+        title="Sistema de Gestion de Minimercado",
+        description="API REST del sistema SGM",
+        doc="/swagger"
+    )
+
+    # Registro del modulo Configuracion
+    from app.controllers.configuracion_controller import configuracion_ns
+
+    api.add_namespace(
+        configuracion_ns,
+        path="/api/configuracion"
+    )
 
     @app.route("/")
     def inicio():
         return """
-        <h1>Sistema de Gestión de Minimercado</h1>
+        <h1>Sistema de Gestion de Minimercado</h1>
         <p>Bienvenido al sistema SGM.</p>
         """
 
