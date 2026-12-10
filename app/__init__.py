@@ -36,6 +36,13 @@ def create_app():
         path="/api/configuracion"
     )
 
+    from app.controllers.proveedor_controller import proveedor_ns
+
+    api.add_namespace(
+        proveedor_ns,
+        path="/api/proveedores"
+    )
+
     @app.route("/")
     def inicio():
         return """
