@@ -119,3 +119,17 @@ La política usa los actores de la SRS (secciones 3.2.1–3.2.3 y RNF-03). Como 
 | Consultar reporte con token de administrador | 200 |
 
 Pruebas automatizadas añadidas: cobertura de rutas sin token, permisos por rol, identidad del actor, movimientos administrativos y documentación Swagger. Las pruebas anteriores se adaptan a tokens reales y a la separación de perfiles. Ejecutar el conjunto completo y registrar los resultados reales antes de cerrar el Issue. HTTPS, auditoría completa, concurrencia y verificación de los demás RNF siguen pendientes.
+
+
+## Plan de verificación de etiquetas (RF-09, Issue #5)
+
+`GET /api/inventario/productos/{producto_id}/etiqueta.pdf` devuelve un PDF descargable con nombre, precio de venta vigente del catálogo (sin promociones) y código registrado, en texto y Code 128. El bodeguero y el administrador pueden generarlo; la operación no altera el stock. Se rechazan productos inactivos o códigos no representables sin alterar su contenido (422).
+
+| Escenario | Resultado esperado |
+|---|---|
+| Descargar etiqueta de producto activo como bodeguero o administrador | 200, application/pdf, Content-Disposition attachment |
+| Solicitud sin token / como cajero | 401 / 403 |
+| Producto inexistente / inactivo | 404 / 422 |
+| Escanear etiqueta e identificar producto | Código registrado coincide con el catálogo; comprobar nombre y precio vigente |
+
+Ejecutar las pruebas automatizadas y registrar resultados reales. La lectura física del código de barras debe comprobarse con un lector o aplicación de escaneo; el encabezado PDF y las pruebas HTTP no sustituyen esa verificación. El ancho de etiqueta se ajusta para preservar legibilidad de códigos largos; el tamaño de impresión no está fijado en la SRS.

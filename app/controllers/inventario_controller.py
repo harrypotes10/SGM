@@ -1,8 +1,9 @@
 
 from flask_restx import Namespace, Resource, fields
 from app.authorization import datos_con_actor
-from flask import request
+from flask import request, send_file
 from app.services.inventario_service import InventarioService
+from app.services.etiqueta_service import EtiquetaService
 
 
 inventario_ns = Namespace(
@@ -192,3 +193,28 @@ class InventarioCategoria(Resource):
             inventario_ns.abort(404, str(exc))
         except ValueError as exc:
             inventario_ns.abort(400, str(exc))
+
+
+class ArchivoPDF(fields.Raw):
+    __schema_type__ = 'file'
+
+
+@inventario_ns.route('/productos/<int:producto_id>/etiqueta.pdf')
+class InventarioEtiqueta(Resource):
+    @inventario_ns.doc(security='Bearer', produces=['application/pdf', 'application/json'])
+    @inventario_ns.response(200, 'Etiqueta PDF generada', ArchivoPDF)
+    @inventario_ns.response(401, 'Autenticacion requerida o invalida')
+    @inventario_ns.response(403, 'Permiso insuficiente')
+    @inventario_ns.response(404, 'Producto no encontrado')
+    @inventario_ns.response(422, 'Producto inactivo o datos incompatibles con etiqueta')
+    @inventario_ns.response(503, 'Configuracion de autenticacion no disponible')
+    def get(self, producto_id):
+        """RF-09: descargar etiqueta con nombre, precio vigente y codigo Code 128."""
+        try:
+            archivo = EtiquetaService.generar(producto_id)
+        except LookupError as exc:
+            return {'message': str(exc)}, 404
+        except ValueError as exc:
+            return {'message': str(exc)}, 422
+        return send_file(archivo, mimetype='application/pdf', as_attachment=True,
+                         download_name=f'etiqueta-producto-{producto_id}.pdf', max_age=0)
