@@ -1,0 +1,138 @@
+
+from flask_restx import Namespace, Resource, fields
+from flask import request
+from app.services.inventario_service import InventarioService
+
+
+inventario_ns = Namespace(
+    "Inventario",
+    description="Operaciones del modulo de inventario"
+)
+
+
+producto_model = inventario_ns.model("ProductoInventario", {
+    "id": fields.Integer,
+    "codigo": fields.String,
+    "nombre": fields.String,
+    "descripcion": fields.String,
+    "precio_compra": fields.Float,
+    "precio_venta": fields.Float,
+    "stock_actual": fields.Integer,
+    "stock_minimo": fields.Integer,
+    "estado": fields.Boolean
+})
+
+
+ajuste_model = inventario_ns.model("AjusteStock", {
+    "cantidad": fields.Integer(required=True),
+    "motivo": fields.String(required=True),
+    "usuario_id": fields.Integer(required=True)
+})
+
+
+movimiento_model = inventario_ns.model("MovimientoStock", {
+    "id": fields.Integer,
+    "producto_id": fields.Integer,
+    "tipo": fields.String,
+    "cantidad": fields.Integer,
+    "motivo": fields.String,
+    "usuario_id": fields.Integer
+})
+
+
+recepcion_model = inventario_ns.model("Recepcion", {
+    "id": fields.Integer,
+    "pedido_id": fields.Integer,
+    "usuario_id": fields.Integer
+})
+
+
+recepcion_input = inventario_ns.model("RegistrarRecepcion", {
+    "detalle_pedido_id": fields.Integer(required=True),
+    "cantidad": fields.Integer(required=True),
+    "usuario_id": fields.Integer(required=True),
+    "ubicacion": fields.String(required=False)
+})
+
+
+@inventario_ns.route("/productos")
+class InventarioProductos(Resource):
+
+    @inventario_ns.marshal_list_with(producto_model)
+    def get(self):
+        return InventarioService.obtener_productos()
+
+
+@inventario_ns.route("/productos/<int:producto_id>")
+class InventarioProducto(Resource):
+
+    @inventario_ns.marshal_with(producto_model)
+    def get(self, producto_id):
+        try:
+            return InventarioService.obtener_producto_por_id(producto_id)
+        except ValueError as e:
+            inventario_ns.abort(404, str(e))
+
+
+@inventario_ns.route("/alertas")
+class InventarioAlertas(Resource):
+
+    @inventario_ns.marshal_list_with(producto_model)
+    def get(self):
+        return InventarioService.obtener_alertas_stock()
+
+
+@inventario_ns.route("/movimientos")
+class InventarioMovimientos(Resource):
+
+    @inventario_ns.marshal_list_with(movimiento_model)
+    @inventario_ns.param("producto_id", "Filtrar por ID de producto")
+    def get(self):
+        producto_id = request.args.get("producto_id", type=int)
+
+        try:
+            return InventarioService.obtener_movimientos(producto_id)
+        except ValueError as e:
+            inventario_ns.abort(404, str(e))
+
+
+@inventario_ns.route("/productos/<int:producto_id>/ajustes")
+class InventarioAjustes(Resource):
+
+    @inventario_ns.expect(ajuste_model, validate=True)
+    @inventario_ns.marshal_with(producto_model)
+    def post(self, producto_id):
+        datos = inventario_ns.payload
+
+        try:
+            return InventarioService.ajustar_stock(
+                producto_id,
+                datos["cantidad"],
+                datos["motivo"],
+                datos["usuario_id"]
+            ), 201
+        except ValueError as e:
+            inventario_ns.abort(400, str(e))
+
+
+@inventario_ns.route("/pedidos/<int:pedido_id>/recepciones")
+class InventarioRecepciones(Resource):
+
+    @inventario_ns.expect(recepcion_input, validate=True)
+    @inventario_ns.marshal_with(recepcion_model)
+    def post(self, pedido_id):
+        datos = inventario_ns.payload
+
+        try:
+            recepcion = InventarioService.recibir_mercaderia(
+                pedido_id,
+                datos["detalle_pedido_id"],
+                datos["cantidad"],
+                datos["usuario_id"],
+                datos.get("ubicacion")
+            )
+
+            return recepcion, 201
+
+        except ValueError as e:
+            inventario_ns.abort(400, str(e))
