@@ -36,6 +36,11 @@ configuracion_model = configuracion_ns.model(
 @configuracion_ns.route("/")
 class ConfiguracionResource(Resource):
 
+    @configuracion_ns.doc(security="Bearer")
+    @configuracion_ns.response(200, "Operacion exitosa")
+    @configuracion_ns.response(401, "Autenticacion requerida o invalida")
+    @configuracion_ns.response(403, "Permiso insuficiente")
+    @configuracion_ns.response(503, "Configuracion de autenticacion no disponible")
     @configuracion_ns.doc(
         description="Obtiene la configuración general del sistema"
     )
@@ -54,6 +59,11 @@ class ConfiguracionResource(Resource):
             "datos_comerciales": configuracion.datos_comerciales
         }, 200
 
+    @configuracion_ns.doc(security="Bearer")
+    @configuracion_ns.response(200, "Operacion exitosa")
+    @configuracion_ns.response(401, "Autenticacion requerida o invalida")
+    @configuracion_ns.response(403, "Permiso insuficiente")
+    @configuracion_ns.response(503, "Configuracion de autenticacion no disponible")
     @configuracion_ns.expect(configuracion_model, validate=True)
     @configuracion_ns.doc(
         description="Crea o actualiza la configuración general"

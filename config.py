@@ -17,4 +17,6 @@ class Config:
         f"{os.getenv('DB_NAME')}"
     )
 
+    FACTURACION_MODO = os.getenv("FACTURACION_MODO", "simulada")
+
     SQLALCHEMY_TRACK_MODIFICATIONS = False

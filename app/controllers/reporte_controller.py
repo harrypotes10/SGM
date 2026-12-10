@@ -32,6 +32,11 @@ cliente = reporte_ns.model('ReporteClienteFrecuente', {
 
 @reporte_ns.route('/inventario')
 class Inventario(Resource):
+    @reporte_ns.doc(security="Bearer")
+    @reporte_ns.response(200, "Operacion exitosa")
+    @reporte_ns.response(401, "Autenticacion requerida o invalida")
+    @reporte_ns.response(403, "Permiso insuficiente")
+    @reporte_ns.response(503, "Configuracion de autenticacion no disponible")
     @reporte_ns.marshal_list_with(inventario)
     def get(self):
         """RF-21 Existencias actuales y alerta de stock bajo."""
@@ -40,6 +45,11 @@ class Inventario(Resource):
 
 @reporte_ns.route('/ventas')
 class Ventas(Resource):
+    @reporte_ns.doc(security="Bearer")
+    @reporte_ns.response(200, "Operacion exitosa")
+    @reporte_ns.response(401, "Autenticacion requerida o invalida")
+    @reporte_ns.response(403, "Permiso insuficiente")
+    @reporte_ns.response(503, "Configuracion de autenticacion no disponible")
     @reporte_ns.param('inicio', 'Fecha inicial UTC YYYY-MM-DD', required=True)
     @reporte_ns.param('fin', 'Fecha final UTC YYYY-MM-DD', required=True)
     @reporte_ns.marshal_with(ventas)
@@ -54,6 +64,11 @@ class Ventas(Resource):
 
 @reporte_ns.route('/caja/<int:sesion_id>')
 class Caja(Resource):
+    @reporte_ns.doc(security="Bearer")
+    @reporte_ns.response(200, "Operacion exitosa")
+    @reporte_ns.response(401, "Autenticacion requerida o invalida")
+    @reporte_ns.response(403, "Permiso insuficiente")
+    @reporte_ns.response(503, "Configuracion de autenticacion no disponible")
     @reporte_ns.marshal_with(caja)
     @reporte_ns.response(404, 'Sesión no encontrada')
     @reporte_ns.response(409, 'Sesión abierta')
@@ -69,6 +84,11 @@ class Caja(Resource):
 
 @reporte_ns.route('/clientes-frecuentes')
 class ClientesFrecuentes(Resource):
+    @reporte_ns.doc(security="Bearer")
+    @reporte_ns.response(200, "Operacion exitosa")
+    @reporte_ns.response(401, "Autenticacion requerida o invalida")
+    @reporte_ns.response(403, "Permiso insuficiente")
+    @reporte_ns.response(503, "Configuracion de autenticacion no disponible")
     @reporte_ns.param('inicio', 'Fecha inicial UTC YYYY-MM-DD', required=True)
     @reporte_ns.param('fin', 'Fecha final UTC YYYY-MM-DD', required=True)
     @reporte_ns.marshal_list_with(cliente)

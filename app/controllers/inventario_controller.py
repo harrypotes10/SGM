@@ -1,7 +1,9 @@
 
 from flask_restx import Namespace, Resource, fields
-from flask import request
+from app.authorization import datos_con_actor
+from flask import request, send_file
 from app.services.inventario_service import InventarioService
+from app.services.etiqueta_service import EtiquetaService
 
 
 inventario_ns = Namespace(
@@ -27,7 +29,7 @@ producto_model = inventario_ns.model("ProductoInventario", {
 ajuste_model = inventario_ns.model("AjusteStock", {
     "cantidad": fields.Integer(required=True),
     "motivo": fields.String(required=True),
-    "usuario_id": fields.Integer(required=True)
+    "usuario_id": fields.Integer(required=False, description="Opcional: debe coincidir con el usuario del token")
 })
 
 
@@ -51,7 +53,7 @@ recepcion_model = inventario_ns.model("Recepcion", {
 recepcion_input = inventario_ns.model("RegistrarRecepcion", {
     "detalle_pedido_id": fields.Integer(required=True),
     "cantidad": fields.Integer(required=True),
-    "usuario_id": fields.Integer(required=True),
+    "usuario_id": fields.Integer(required=False, description="Opcional: debe coincidir con el usuario del token"),
     "ubicacion": fields.String(required=False)
 })
 
@@ -59,6 +61,11 @@ recepcion_input = inventario_ns.model("RegistrarRecepcion", {
 @inventario_ns.route("/productos")
 class InventarioProductos(Resource):
 
+    @inventario_ns.doc(security="Bearer")
+    @inventario_ns.response(200, "Operacion exitosa")
+    @inventario_ns.response(401, "Autenticacion requerida o invalida")
+    @inventario_ns.response(403, "Permiso insuficiente")
+    @inventario_ns.response(503, "Configuracion de autenticacion no disponible")
     @inventario_ns.marshal_list_with(producto_model)
     def get(self):
         return InventarioService.obtener_productos()
@@ -67,6 +74,11 @@ class InventarioProductos(Resource):
 @inventario_ns.route("/productos/<int:producto_id>")
 class InventarioProducto(Resource):
 
+    @inventario_ns.doc(security="Bearer")
+    @inventario_ns.response(200, "Operacion exitosa")
+    @inventario_ns.response(401, "Autenticacion requerida o invalida")
+    @inventario_ns.response(403, "Permiso insuficiente")
+    @inventario_ns.response(503, "Configuracion de autenticacion no disponible")
     @inventario_ns.marshal_with(producto_model)
     def get(self, producto_id):
         try:
@@ -78,6 +90,11 @@ class InventarioProducto(Resource):
 @inventario_ns.route("/alertas")
 class InventarioAlertas(Resource):
 
+    @inventario_ns.doc(security="Bearer")
+    @inventario_ns.response(200, "Operacion exitosa")
+    @inventario_ns.response(401, "Autenticacion requerida o invalida")
+    @inventario_ns.response(403, "Permiso insuficiente")
+    @inventario_ns.response(503, "Configuracion de autenticacion no disponible")
     @inventario_ns.marshal_list_with(producto_model)
     def get(self):
         return InventarioService.obtener_alertas_stock()
@@ -86,6 +103,11 @@ class InventarioAlertas(Resource):
 @inventario_ns.route("/movimientos")
 class InventarioMovimientos(Resource):
 
+    @inventario_ns.doc(security="Bearer")
+    @inventario_ns.response(200, "Operacion exitosa")
+    @inventario_ns.response(401, "Autenticacion requerida o invalida")
+    @inventario_ns.response(403, "Permiso insuficiente")
+    @inventario_ns.response(503, "Configuracion de autenticacion no disponible")
     @inventario_ns.marshal_list_with(movimiento_model)
     @inventario_ns.param("producto_id", "Filtrar por ID de producto")
     def get(self):
@@ -100,10 +122,15 @@ class InventarioMovimientos(Resource):
 @inventario_ns.route("/productos/<int:producto_id>/ajustes")
 class InventarioAjustes(Resource):
 
+    @inventario_ns.doc(security="Bearer")
+    @inventario_ns.response(201, "Operacion exitosa")
+    @inventario_ns.response(401, "Autenticacion requerida o invalida")
+    @inventario_ns.response(403, "Permiso insuficiente")
+    @inventario_ns.response(503, "Configuracion de autenticacion no disponible")
     @inventario_ns.expect(ajuste_model, validate=True)
-    @inventario_ns.marshal_with(producto_model)
+    @inventario_ns.marshal_with(producto_model, code=201)
     def post(self, producto_id):
-        datos = inventario_ns.payload
+        datos = datos_con_actor(inventario_ns.payload)
 
         try:
             return InventarioService.ajustar_stock(
@@ -119,10 +146,15 @@ class InventarioAjustes(Resource):
 @inventario_ns.route("/pedidos/<int:pedido_id>/recepciones")
 class InventarioRecepciones(Resource):
 
+    @inventario_ns.doc(security="Bearer")
+    @inventario_ns.response(201, "Operacion exitosa")
+    @inventario_ns.response(401, "Autenticacion requerida o invalida")
+    @inventario_ns.response(403, "Permiso insuficiente")
+    @inventario_ns.response(503, "Configuracion de autenticacion no disponible")
     @inventario_ns.expect(recepcion_input, validate=True)
-    @inventario_ns.marshal_with(recepcion_model)
+    @inventario_ns.marshal_with(recepcion_model, code=201)
     def post(self, pedido_id):
-        datos = inventario_ns.payload
+        datos = datos_con_actor(inventario_ns.payload)
 
         try:
             recepcion = InventarioService.recibir_mercaderia(
@@ -146,6 +178,11 @@ categoria_input = inventario_ns.model("ClasificarProducto", {
 
 @inventario_ns.route("/productos/<int:producto_id>/categoria")
 class InventarioCategoria(Resource):
+    @inventario_ns.doc(security="Bearer")
+    @inventario_ns.response(200, "Operacion exitosa")
+    @inventario_ns.response(401, "Autenticacion requerida o invalida")
+    @inventario_ns.response(403, "Permiso insuficiente")
+    @inventario_ns.response(503, "Configuracion de autenticacion no disponible")
     @inventario_ns.expect(categoria_input, validate=True)
     @inventario_ns.marshal_with(producto_model)
     def patch(self, producto_id):
@@ -156,3 +193,28 @@ class InventarioCategoria(Resource):
             inventario_ns.abort(404, str(exc))
         except ValueError as exc:
             inventario_ns.abort(400, str(exc))
+
+
+class ArchivoPDF(fields.Raw):
+    __schema_type__ = 'file'
+
+
+@inventario_ns.route('/productos/<int:producto_id>/etiqueta.pdf')
+class InventarioEtiqueta(Resource):
+    @inventario_ns.doc(security='Bearer', produces=['application/pdf', 'application/json'])
+    @inventario_ns.response(200, 'Etiqueta PDF generada', ArchivoPDF)
+    @inventario_ns.response(401, 'Autenticacion requerida o invalida')
+    @inventario_ns.response(403, 'Permiso insuficiente')
+    @inventario_ns.response(404, 'Producto no encontrado')
+    @inventario_ns.response(422, 'Producto inactivo o datos incompatibles con etiqueta')
+    @inventario_ns.response(503, 'Configuracion de autenticacion no disponible')
+    def get(self, producto_id):
+        """RF-09: descargar etiqueta con nombre, precio vigente y codigo Code 128."""
+        try:
+            archivo = EtiquetaService.generar(producto_id)
+        except LookupError as exc:
+            return {'message': str(exc)}, 404
+        except ValueError as exc:
+            return {'message': str(exc)}, 422
+        return send_file(archivo, mimetype='application/pdf', as_attachment=True,
+                         download_name=f'etiqueta-producto-{producto_id}.pdf', max_age=0)

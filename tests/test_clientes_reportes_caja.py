@@ -14,7 +14,7 @@ class SGMPruebas(unittest.TestCase):
     def setUp(self):
         with patch.object(Config, 'SQLALCHEMY_DATABASE_URI', 'sqlite:///:memory:'):
             self.app = create_app()
-        self.app.config['TESTING'] = True
+        self.app.config.update(TESTING=True, SECRET_KEY='clave-exclusiva-de-pruebas-no-usar-externamente')
         self.ctx = self.app.app_context()
         self.ctx.push()
         db.create_all()
@@ -22,22 +22,34 @@ class SGMPruebas(unittest.TestCase):
                     password_hash=generate_password_hash('solo-prueba-no-real'), rol='Cajero', estado=True)
         p = Producto(codigo='TEST-01', nombre='Arroz', categoria='Alimentos', precio_compra=2,
                      precio_venta=3, stock_actual=10, stock_minimo=5, estado=True)
-        db.session.add_all([u, p]); db.session.commit()
+        admin = Usuario(nombre='Admin prueba', correo='admin@example.invalid',
+                        password_hash=generate_password_hash('solo-prueba-no-real'), rol='Administrador', estado=True)
+        db.session.add_all([u, p, admin]); db.session.commit()
+        self.admin_id = admin.id
         self.uid, self.pid = u.id, p.id
         self.http = self.app.test_client()
+        self.caja = self.login(u.correo)
+        self.admin = self.login(admin.correo)
         self.fecha = datetime.utcnow().date().isoformat()
         self.filtro = {'inicio': self.fecha, 'fin': self.fecha}
 
     def tearDown(self):
         db.session.remove(); db.drop_all(); self.ctx.pop()
 
+    def login(self, correo):
+        r = self.http.post('/api/auth/login', json={'correo': correo, 'password': 'solo-prueba-no-real'})
+        self.assertEqual(r.status_code, 200)
+        return {'Authorization': 'Bearer ' + r.get_json()['access_token']}
+
     def post(self, ruta, datos, esperado=201):
-        r = self.http.post('/api/' + ruta, json=datos)
+        headers = self.admin if ruta == 'caja/movimientos' else self.caja
+        r = self.http.post('/api/' + ruta, json=datos, headers=headers)
         self.assertEqual(r.status_code, esperado, r.get_data(as_text=True))
         return r.get_json()
 
     def get(self, ruta, esperado=200, filtro=None):
-        r = self.http.get('/api/' + ruta, query_string=filtro)
+        headers = self.admin if ruta.startswith('reportes/') or ruta.endswith('/historial') else self.caja
+        r = self.http.get('/api/' + ruta, query_string=filtro, headers=headers)
         self.assertEqual(r.status_code, esperado, r.get_data(as_text=True))
         return r.get_json()
 
@@ -87,7 +99,7 @@ class SGMPruebas(unittest.TestCase):
         self.venta(sid, 2, 'Efectivo')
         self.venta(sid, 1, 'Tarjeta')
         self.venta(sid, 1, 'Transferencia')
-        base = {'sesion_caja_id': sid, 'usuario_id': self.uid, 'concepto': 'Prueba'}
+        base = {'sesion_caja_id': sid, 'usuario_id': self.admin_id, 'concepto': 'Prueba'}
         self.post('caja/movimientos', dict(base, tipo='Ingreso', importe=10))
         self.post('caja/movimientos', dict(base, tipo='Egreso', importe=5))
         self.post('caja/movimientos', dict(base, tipo='Egreso', importe=100), 400)
@@ -109,7 +121,7 @@ class SGMPruebas(unittest.TestCase):
         paths = spec.get_json()['paths']
         self.assertIn('/api/clientes/', paths)
         self.assertIn('/api/reportes/ventas', paths)
-        r = self.http.patch(f'/api/inventario/productos/{self.pid}/categoria', json={'categoria': 'Granos'})
+        r = self.http.patch(f'/api/inventario/productos/{self.pid}/categoria', json={'categoria': 'Granos'}, headers=self.admin)
         self.assertEqual(r.status_code, 200, r.get_data(as_text=True))
         self.assertEqual(self.get('reportes/inventario')[0]['categoria'], 'Granos')
 

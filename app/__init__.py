@@ -25,7 +25,8 @@ def create_app():
         version="1.0",
         title="Sistema de Gestion de Minimercado",
         description="API REST del sistema SGM",
-        doc="/swagger"
+        doc="/swagger",
+        authorizations={"Bearer": {"type": "apiKey", "in": "header", "name": "Authorization", "description": "Escriba Bearer seguido de un espacio y el token."}}
     )
 
     # Registro del modulo Configuracion
@@ -61,6 +62,13 @@ def create_app():
     from app.controllers.reporte_controller import reporte_ns
     api.add_namespace(reporte_ns, path="/api/reportes")
 
+    from app.controllers.usuario_controller import auth_ns, usuario_ns
+    api.add_namespace(auth_ns, path="/api/auth")
+    api.add_namespace(usuario_ns, path="/api/usuarios")
+
+    from app.authorization import controlar_acceso
+    app.before_request(controlar_acceso)
+
     @app.route("/")
     def inicio():
         return """
@@ -76,7 +84,8 @@ def create_app():
 
             return "Conexion con PostgreSQL exitosa."
 
-        except Exception as e:
-            return f"Error de conexion: {str(e)}", 500
+        except Exception:
+            app.logger.exception("Error de conexion a la base de datos")
+            return "Error de conexion a la base de datos.", 500
 
     return app

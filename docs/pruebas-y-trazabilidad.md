@@ -102,3 +102,51 @@ Se identificó la necesidad de incorporar la categoría de productos para cumpli
 Posteriormente, se ejecutaron cuatro pruebas automatizadas, obteniendo resultados satisfactorios. También se verificó la integración con PostgreSQL y se realizaron pruebas funcionales mediante Swagger para comprobar el comportamiento de los servicios.
 
 La inteligencia artificial fue utilizada como apoyo durante el desarrollo. La revisión, ejecución, integración y validación de los cambios se realizaron en el entorno de trabajo del estudiante.
+
+## Plan de verificación de autorización (Issue #4)
+
+La política usa los actores de la SRS (secciones 3.2.1–3.2.3 y RNF-03). Como decisión de implementación, el administrador tiene acceso de supervisión; el cajero puede consultar catálogo y promociones. La política se aplica por operación y no constituye control individual de propiedad de recursos.
+
+| Escenario | Resultado esperado |
+|---|---|
+| Consultar reporte sin token | 401 |
+| Consultar reporte o ajustar stock con token de cajero | 403 |
+| Consultar productos con token de bodeguero | 200 |
+| Registrar ingreso/egreso con token de cajero | 403 |
+| Consultar historial de compras con token de cajero | 403 |
+| Abrir caja usando el ID de otro usuario | 403, sin nueva sesión |
+| Abrir caja sin usuario_id con token de cajero | 201, actor tomado del token |
+| Consultar reporte con token de administrador | 200 |
+
+Pruebas automatizadas añadidas: cobertura de rutas sin token, permisos por rol, identidad del actor, movimientos administrativos y documentación Swagger. Las pruebas anteriores se adaptan a tokens reales y a la separación de perfiles. Ejecutar el conjunto completo y registrar los resultados reales antes de cerrar el Issue. HTTPS, auditoría completa, concurrencia y verificación de los demás RNF siguen pendientes.
+
+
+## Plan de verificación de etiquetas (RF-09, Issue #5)
+
+`GET /api/inventario/productos/{producto_id}/etiqueta.pdf` devuelve un PDF descargable con nombre, precio de venta vigente del catálogo (sin promociones) y código registrado, en texto y Code 128. El bodeguero y el administrador pueden generarlo; la operación no altera el stock. Se rechazan productos inactivos o códigos no representables sin alterar su contenido (422).
+
+| Escenario | Resultado esperado |
+|---|---|
+| Descargar etiqueta de producto activo como bodeguero o administrador | 200, application/pdf, Content-Disposition attachment |
+| Solicitud sin token / como cajero | 401 / 403 |
+| Producto inexistente / inactivo | 404 / 422 |
+| Escanear etiqueta e identificar producto | Código registrado coincide con el catálogo; comprobar nombre y precio vigente |
+
+Ejecutar las pruebas automatizadas y registrar resultados reales. La lectura física del código de barras debe comprobarse con un lector o aplicación de escaneo; el encabezado PDF y las pruebas HTTP no sustituyen esa verificación. El ancho de etiqueta se ajusta para preservar legibilidad de códigos largos; el tamaño de impresión no está fijado en la SRS.
+
+
+## Plan de verificación de comprobantes (RF-13/RF-14, Issue #6)
+
+- RF-13: consultar ticket ya generado al confirmar la venta, sin volver a vender. Conservar nombre/código al vender mediante migración `b93f04a6c217`; las ventas anteriores no tienen esos datos históricos y se señalan explícitamente. Precios y descuentos se toman de los detalles persistidos.
+- RF-14: adaptador local configurable `FACTURACION_MODO=simulada`, sin llamadas al SRI. Guardar el estado y el identificador simulado asociados a la venta. Reintentar un rechazo sobre la misma factura; repetir autorización devuelve la misma factura; no se permite cambiar una autorización a rechazo. No se guarda historial separado de intentos ni se emite un documento fiscal.
+- Acceso por rol: administrador/cajero; bodeguero 403, sin token 401. Sigue pendiente el control de propiedad individual de ventas.
+
+| Escenario | Resultado esperado |
+|---|---|
+| Venta de USD 10, consultar ticket dos veces | 200, número único y estable, total 10, medio de pago; sin nuevo movimiento |
+| Cambio de nombre/precio de producto tras venta nueva | Ticket conserva datos históricos |
+| Solicitar rechazo y luego autorización | 200, misma factura, estados Rechazada y Autorizada |
+| Repetir autorización | 200, mismo identificador; no duplica ventas, pagos ni stock |
+| Venta inexistente / resultado inválido / revertir autorización | 404 / 400 / 409 |
+
+Ejecutar las pruebas y registrar sus resultados reales. La verificación automatizada usa SQLite temporal; la migración y el bloqueo concurrente deben verificarse aparte en PostgreSQL. La consulta de ticket es JSON imprimible mediante un cliente futuro; no se implementa impresión física.
