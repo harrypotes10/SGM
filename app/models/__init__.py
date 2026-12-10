@@ -16,3 +16,5 @@ from app.models.configuracion import Configuracion
 from app.models.auditoria import Auditoria
 from app.models.recepcion import Recepcion
 from app.models.detalle_recepcion import DetalleRecepcion
+from app.models.promocion import Promocion
+from app.models.movimiento_caja import MovimientoCaja

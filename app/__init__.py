@@ -46,6 +46,15 @@ def create_app():
     from app.controllers.inventario_controller import inventario_ns
     api.add_namespace(inventario_ns, path="/api/inventario")
 
+    from app.controllers.venta_controller import venta_ns
+    api.add_namespace(venta_ns, path="/api/ventas")
+
+    from app.controllers.promocion_controller import promocion_ns
+    api.add_namespace(promocion_ns, path="/api/promociones")
+
+    from app.controllers.caja_controller import caja_ns
+    api.add_namespace(caja_ns, path="/api/caja")
+
     @app.route("/")
     def inicio():
         return """
