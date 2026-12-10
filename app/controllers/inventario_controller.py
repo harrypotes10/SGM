@@ -15,6 +15,7 @@ producto_model = inventario_ns.model("ProductoInventario", {
     "codigo": fields.String,
     "nombre": fields.String,
     "descripcion": fields.String,
+    "categoria": fields.String,
     "precio_compra": fields.Float,
     "precio_venta": fields.Float,
     "stock_actual": fields.Integer,
@@ -136,3 +137,22 @@ class InventarioRecepciones(Resource):
 
         except ValueError as e:
             inventario_ns.abort(400, str(e))
+
+
+categoria_input = inventario_ns.model("ClasificarProducto", {
+    "categoria": fields.String(required=True, max_length=100)
+})
+
+
+@inventario_ns.route("/productos/<int:producto_id>/categoria")
+class InventarioCategoria(Resource):
+    @inventario_ns.expect(categoria_input, validate=True)
+    @inventario_ns.marshal_with(producto_model)
+    def patch(self, producto_id):
+        """Clasificación de catálogo para RF-22."""
+        try:
+            return InventarioService.clasificar(producto_id, inventario_ns.payload.get("categoria"))
+        except LookupError as exc:
+            inventario_ns.abort(404, str(exc))
+        except ValueError as exc:
+            inventario_ns.abort(400, str(exc))

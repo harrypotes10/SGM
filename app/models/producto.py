@@ -8,6 +8,7 @@ class Producto(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     codigo = db.Column(db.String(50), unique=True, nullable=False)
     nombre = db.Column(db.String(150), nullable=False)
+    categoria = db.Column(db.String(100), nullable=False, default="Sin categoria", server_default="Sin categoria")
     descripcion = db.Column(db.String(255))
     precio_compra = db.Column(db.Numeric(10, 2), nullable=False)
     precio_venta = db.Column(db.Numeric(10, 2), nullable=False)

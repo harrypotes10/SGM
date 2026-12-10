@@ -55,6 +55,12 @@ def create_app():
     from app.controllers.caja_controller import caja_ns
     api.add_namespace(caja_ns, path="/api/caja")
 
+    from app.controllers.cliente_controller import cliente_ns
+    api.add_namespace(cliente_ns, path="/api/clientes")
+
+    from app.controllers.reporte_controller import reporte_ns
+    api.add_namespace(reporte_ns, path="/api/reportes")
+
     @app.route("/")
     def inicio():
         return """

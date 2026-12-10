@@ -132,3 +132,18 @@ class InventarioService:
         except Exception:
             db.session.rollback()
             raise
+
+    @staticmethod
+    def clasificar(producto_id, categoria):
+        if not isinstance(categoria, str) or not categoria.strip() or len(categoria.strip()) > 100:
+            raise ValueError("Categoria invalida")
+        producto = InventarioRepository.obtener_producto_por_id(producto_id)
+        if producto is None:
+            raise LookupError("Producto no encontrado")
+        producto.categoria = categoria.strip()
+        try:
+            InventarioRepository.guardar()
+            return producto
+        except Exception:
+            db.session.rollback()
+            raise
