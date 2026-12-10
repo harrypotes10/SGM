@@ -30,6 +30,8 @@ Las pruebas automatizadas usan SQLite temporal en memoria, sin modificar Postgre
 - `GET /api/reportes/inventario`, `GET /api/reportes/ventas`, `GET /api/reportes/caja/{sesion_id}`, `GET /api/reportes/clientes-frecuentes`.
 - `PATCH /api/inventario/productos/{producto_id}/categoria`.
 - `GET /api/inventario/productos/{producto_id}/etiqueta.pdf`: descarga PDF Code 128 (RF-09, administrador y bodeguero). Instalar dependencias actualizadas.
+- `GET /api/ventas/{venta_id}/ticket`: consulta del ticket numerado (RF-13).
+- `POST /api/ventas/{venta_id}/factura` con `simulated_result` igual a `rechazada` o `autorizada`; `GET` en la misma ruta consulta el resultado (RF-14). Solo simulación local, sin validez fiscal. Un rechazo admite reintento; una autorización no se revierte.
 - Caja: rechazo de egreso superior al efectivo disponible; cálculo basado en pagos confirmados.
 
 ## Autenticación y permisos (RNF-03)
@@ -47,7 +49,7 @@ Las pruebas automatizadas usan SQLite temporal en memoria, sin modificar Postgre
 Consultar Issues y pull requests para los responsables reales, cambios y pruebas. Propuesta de reparto: Harry, módulos originales y revisión de integración; Isaac, clientes, reportes, pruebas de caja y documentación. Registrar contribuciones efectivas con commits propios, no atribuir trabajo ajeno. Declarar asistencia de IA según T02.03.
 
 ## Limitaciones de la versión
-La API incorpora autenticación y autorización por operación. Todavía no expone registro de productos, consulta de ticket o facturación; tampoco asegura apertura de caja única ante concurrencia ni registra auditoría completa. Los permisos se aplican por rol, no por propiedad individual de cada venta o sesión de caja. Revisar además pedidos y recepción, pago informado, manejo de errores, seguridad y requisitos no funcionales. Los informes agrupan por nombre/categoría actuales; fechas en UTC por coherencia con el modelo existente. No hay proveedor fiscal real, HTTPS ni mediciones de rendimiento/disponibilidad verificadas. Usar solo datos ficticios y entorno local hasta resolver seguridad. No afirmar cobertura total de la SRS.
+La API incorpora autenticación y autorización por operación. Todavía no expone registro de productos; tampoco asegura apertura de caja única ante concurrencia ni registra auditoría completa. Los permisos se aplican por rol, no por propiedad individual de cada venta o sesión de caja. Revisar además pedidos y recepción, pago informado, manejo de errores, seguridad y requisitos no funcionales. Los informes agrupan por nombre/categoría actuales; fechas en UTC por coherencia con el modelo existente. Las ventas anteriores a la migración de datos históricos de ticket muestran nombre/código actuales con una marca explícita; los importes siguen siendo históricos. La facturación usa el adaptador local (configuración FACTURACION_MODO=simulada), no conserva un historial separado de reintentos y no valida requisitos fiscales. No hay proveedor fiscal real, HTTPS ni mediciones de rendimiento/disponibilidad verificadas. Usar solo datos ficticios y entorno local hasta resolver seguridad. No afirmar cobertura total de la SRS.
 
 ## Documentación del proyecto
 

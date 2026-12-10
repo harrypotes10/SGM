@@ -133,3 +133,20 @@ Pruebas automatizadas añadidas: cobertura de rutas sin token, permisos por rol,
 | Escanear etiqueta e identificar producto | Código registrado coincide con el catálogo; comprobar nombre y precio vigente |
 
 Ejecutar las pruebas automatizadas y registrar resultados reales. La lectura física del código de barras debe comprobarse con un lector o aplicación de escaneo; el encabezado PDF y las pruebas HTTP no sustituyen esa verificación. El ancho de etiqueta se ajusta para preservar legibilidad de códigos largos; el tamaño de impresión no está fijado en la SRS.
+
+
+## Plan de verificación de comprobantes (RF-13/RF-14, Issue #6)
+
+- RF-13: consultar ticket ya generado al confirmar la venta, sin volver a vender. Conservar nombre/código al vender mediante migración `b93f04a6c217`; las ventas anteriores no tienen esos datos históricos y se señalan explícitamente. Precios y descuentos se toman de los detalles persistidos.
+- RF-14: adaptador local configurable `FACTURACION_MODO=simulada`, sin llamadas al SRI. Guardar el estado y el identificador simulado asociados a la venta. Reintentar un rechazo sobre la misma factura; repetir autorización devuelve la misma factura; no se permite cambiar una autorización a rechazo. No se guarda historial separado de intentos ni se emite un documento fiscal.
+- Acceso por rol: administrador/cajero; bodeguero 403, sin token 401. Sigue pendiente el control de propiedad individual de ventas.
+
+| Escenario | Resultado esperado |
+|---|---|
+| Venta de USD 10, consultar ticket dos veces | 200, número único y estable, total 10, medio de pago; sin nuevo movimiento |
+| Cambio de nombre/precio de producto tras venta nueva | Ticket conserva datos históricos |
+| Solicitar rechazo y luego autorización | 200, misma factura, estados Rechazada y Autorizada |
+| Repetir autorización | 200, mismo identificador; no duplica ventas, pagos ni stock |
+| Venta inexistente / resultado inválido / revertir autorización | 404 / 400 / 409 |
+
+Ejecutar las pruebas y registrar sus resultados reales. La verificación automatizada usa SQLite temporal; la migración y el bloqueo concurrente deben verificarse aparte en PostgreSQL. La consulta de ticket es JSON imprimible mediante un cliente futuro; no se implementa impresión física.

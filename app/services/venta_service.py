@@ -159,6 +159,8 @@ class VentaService:
                 detalle = DetalleVenta(
                     venta_id=venta.id,
                     producto_id=producto.id,
+                    nombre_producto=producto.nombre,
+                    codigo_producto=producto.codigo,
                     cantidad=cantidad,
                     precio_unitario=linea["precio"],
                     descuento=linea["porcentaje"],
