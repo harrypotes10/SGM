@@ -75,6 +75,9 @@ class InventarioService:
         if pedido is None:
             raise ValueError("Pedido no encontrado")
 
+        if pedido.estado == "Cancelado":
+            raise ValueError("No se puede recibir mercaderia de un pedido cancelado")
+
         detalle = InventarioRepository.obtener_detalle_pedido(detalle_pedido_id)
 
         if detalle is None or detalle.pedido_id != pedido.id:

@@ -44,6 +44,13 @@ def create_app():
         path="/api/proveedores"
     )
 
+    from app.controllers.pedido_controller import pedido_ns
+
+    api.add_namespace(
+        pedido_ns,
+        path="/api/pedidos"
+    )
+
     from app.controllers.inventario_controller import inventario_ns
     api.add_namespace(inventario_ns, path="/api/inventario")
 
