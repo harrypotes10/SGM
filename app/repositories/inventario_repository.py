@@ -18,6 +18,10 @@ class InventarioRepository:
         return Producto.query.get(producto_id)
 
     @staticmethod
+    def obtener_producto_por_codigo(codigo):
+        return Producto.query.filter_by(codigo=codigo).first()
+
+    @staticmethod
     def obtener_productos_stock_bajo():
         return Producto.query.filter(
             Producto.stock_actual <= Producto.stock_minimo,

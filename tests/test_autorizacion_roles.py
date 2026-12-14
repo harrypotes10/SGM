@@ -68,11 +68,24 @@ class RolesPruebas(unittest.TestCase):
             ('Bodeguero', 'POST', '/api/ventas/'),
             ('Bodeguero', 'POST', '/api/caja/abrir'),
             ('Bodeguero', 'PATCH', f'/api/inventario/productos/{self.pid}/categoria'),
+            ('Cajero', 'PATCH', f'/api/inventario/productos/{self.pid}/stock-minimo'),
             ('Bodeguero', 'GET', '/api/reportes/inventario'),
         ):
             with self.subTest(rol=rol, ruta=ruta):
                 self.llamar(metodo, ruta, rol, esperado=403)
         self.assertEqual(db.session.get(Producto, self.pid).stock_actual, 10)
+
+    def test_actualizar_stock_minimo_y_alertas_con_permisos(self):
+        ruta = f'/api/inventario/productos/{self.pid}/stock-minimo'
+        self.assertEqual(self.llamar('GET', '/api/inventario/alertas', 'Bodeguero'), [])
+        actualizado = self.llamar('PATCH', ruta, 'Bodeguero', {'stock_minimo': 10})
+        self.assertEqual(actualizado['stock_minimo'], 10)
+        self.assertEqual([p['id'] for p in self.llamar('GET', '/api/inventario/alertas', 'Bodeguero')], [self.pid])
+        self.llamar('PATCH', ruta, 'Cajero', {'stock_minimo': 20}, 403)
+        self.llamar('PATCH', ruta, 'Administrador', {'stock_minimo': -1}, 400)
+        self.llamar('PATCH', '/api/inventario/productos/999999/stock-minimo',
+                    'Administrador', {'stock_minimo': 10}, 404)
+        self.assertEqual(db.session.get(Producto, self.pid).stock_minimo, 10)
 
     def test_actor_no_suplantable(self):
         self.llamar('POST', '/api/caja/abrir', 'Cajero',
@@ -81,6 +94,7 @@ class RolesPruebas(unittest.TestCase):
         sesion = self.llamar('POST', '/api/caja/abrir', 'Cajero', {'saldo_inicial': 20}, 201)
         self.assertEqual(sesion['usuario_apertura_id'], self.ids['Cajero'])
         datos = {'sesion_caja_id': sesion['id'], 'metodo_pago': 'Efectivo',
+                 'importe_recibido': 3,
                  'detalles': [{'producto_id': self.pid, 'cantidad': 1}]}
         self.llamar('POST', '/api/ventas/', 'Cajero', dict(datos, usuario_id=self.ids['Administrador']), 403)
         venta = self.llamar('POST', '/api/ventas/', 'Cajero', datos, 201)

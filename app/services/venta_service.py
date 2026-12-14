@@ -1,5 +1,5 @@
 
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from datetime import datetime
 from uuid import uuid4
 
@@ -37,6 +37,7 @@ class VentaService:
 
         sesion_caja_id = datos.get("sesion_caja_id")
         metodo_pago = datos.get("metodo_pago")
+        importe_recibido_raw = datos.get("importe_recibido")
         detalles = datos.get("detalles")
         cliente_id = datos.get("cliente_id")
 
@@ -48,6 +49,14 @@ class VentaService:
 
         if not isinstance(detalles, list) or not detalles:
             raise ValueError("La venta debe contener al menos un producto")
+
+        try:
+            importe_recibido = Decimal(str(importe_recibido_raw))
+        except (InvalidOperation, TypeError, ValueError):
+            raise ValueError("El importe recibido debe ser numerico")
+
+        if not importe_recibido.is_finite() or importe_recibido < 0:
+            raise ValueError("El importe recibido debe ser un valor no negativo")
 
         sesion = VentaRepository.obtener_sesion_caja(sesion_caja_id)
 
@@ -137,6 +146,9 @@ class VentaService:
                 })
 
             total = subtotal_general - descuento_general
+
+            if importe_recibido != total:
+                raise ValueError("El importe recibido debe coincidir exactamente con el total de la venta")
 
             venta = Venta(
                 cliente_id=cliente_id,

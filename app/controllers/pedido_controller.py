@@ -70,6 +70,9 @@ class PedidoListaResource(Resource):
 
     @pedido_ns.doc(security="Bearer")
     @pedido_ns.response(200, "Operacion exitosa")
+    @pedido_ns.response(401, "Autenticacion requerida o invalida")
+    @pedido_ns.response(403, "Permiso insuficiente")
+    @pedido_ns.response(503, "Configuracion de autenticacion no disponible")
     @pedido_ns.doc(description="Consulta todos los pedidos")
     def get(self):
         pedidos = PedidoService.obtener_todos()
@@ -85,6 +88,7 @@ class PedidoListaResource(Resource):
     @pedido_ns.response(400, "Datos incorrectos")
     @pedido_ns.response(401, "Autenticacion requerida o invalida")
     @pedido_ns.response(403, "Permiso insuficiente")
+    @pedido_ns.response(503, "Configuracion de autenticacion no disponible")
     @pedido_ns.doc(description="Registra un pedido con sus productos")
     def post(self):
         try:
@@ -107,7 +111,10 @@ class PedidoResource(Resource):
 
     @pedido_ns.doc(security="Bearer")
     @pedido_ns.response(200, "Operacion exitosa")
+    @pedido_ns.response(401, "Autenticacion requerida o invalida")
+    @pedido_ns.response(403, "Permiso insuficiente")
     @pedido_ns.response(404, "Pedido no encontrado")
+    @pedido_ns.response(503, "Configuracion de autenticacion no disponible")
     def get(self, pedido_id):
         try:
             pedido = PedidoService.obtener_por_id(pedido_id)
@@ -126,6 +133,9 @@ class PedidoProveedorResource(Resource):
     @pedido_ns.response(200, "Operacion exitosa")
     @pedido_ns.response(400, "Fechas incorrectas")
     @pedido_ns.response(404, "Proveedor no encontrado")
+    @pedido_ns.response(401, "Autenticacion requerida o invalida")
+    @pedido_ns.response(403, "Permiso insuficiente")
+    @pedido_ns.response(503, "Configuracion de autenticacion no disponible")
     @pedido_ns.doc(description="Consulta el historial de pedidos de un proveedor")
     def get(self, proveedor_id):
         from datetime import datetime, time

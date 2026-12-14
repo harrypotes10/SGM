@@ -25,6 +25,17 @@ producto_model = inventario_ns.model("ProductoInventario", {
     "estado": fields.Boolean
 })
 
+producto_input = inventario_ns.model("RegistrarProducto", {
+    "codigo": fields.String(required=True, max_length=50),
+    "nombre": fields.String(required=True, max_length=150),
+    "descripcion": fields.String(required=False),
+    "categoria": fields.String(required=False, max_length=100),
+    "precio_compra": fields.Float(required=True),
+    "precio_venta": fields.Float(required=True),
+    "stock_actual": fields.Integer(required=False),
+    "stock_minimo": fields.Integer(required=False),
+    "estado": fields.Boolean(required=False)
+})
 
 ajuste_model = inventario_ns.model("AjusteStock", {
     "cantidad": fields.Integer(required=True),
@@ -69,6 +80,21 @@ class InventarioProductos(Resource):
     @inventario_ns.marshal_list_with(producto_model)
     def get(self):
         return InventarioService.obtener_productos()
+
+    @inventario_ns.doc(security="Bearer")
+    @inventario_ns.response(201, "Producto registrado correctamente")
+    @inventario_ns.response(400, "Datos del producto invalidos")
+    @inventario_ns.response(401, "Autenticacion requerida o invalida")
+    @inventario_ns.response(403, "Permiso insuficiente")
+    @inventario_ns.response(503, "Configuracion de autenticacion no disponible")
+    @inventario_ns.expect(producto_input, validate=True)
+    @inventario_ns.marshal_with(producto_model, code=201)
+    def post(self):
+        try:
+            producto = InventarioService.crear_producto(inventario_ns.payload)
+            return producto, 201
+        except ValueError as e:
+            inventario_ns.abort(400, str(e))
 
 
 @inventario_ns.route("/productos/<int:producto_id>")
@@ -175,6 +201,9 @@ categoria_input = inventario_ns.model("ClasificarProducto", {
     "categoria": fields.String(required=True, max_length=100)
 })
 
+stock_minimo_input = inventario_ns.model("ActualizarStockMinimo", {
+    "stock_minimo": fields.Integer(required=True, min=0)
+})
 
 @inventario_ns.route("/productos/<int:producto_id>/categoria")
 class InventarioCategoria(Resource):
@@ -189,6 +218,30 @@ class InventarioCategoria(Resource):
         """Clasificación de catálogo para RF-22."""
         try:
             return InventarioService.clasificar(producto_id, inventario_ns.payload.get("categoria"))
+        except LookupError as exc:
+            inventario_ns.abort(404, str(exc))
+        except ValueError as exc:
+            inventario_ns.abort(400, str(exc))
+
+
+@inventario_ns.route("/productos/<int:producto_id>/stock-minimo")
+class InventarioStockMinimo(Resource):
+
+    @inventario_ns.doc(security="Bearer")
+    @inventario_ns.response(200, "Stock minimo actualizado")
+    @inventario_ns.response(400, "Valor de stock minimo invalido")
+    @inventario_ns.response(401, "Autenticacion requerida o invalida")
+    @inventario_ns.response(403, "Permiso insuficiente")
+    @inventario_ns.response(404, "Producto no encontrado")
+    @inventario_ns.response(503, "Configuracion de autenticacion no disponible")
+    @inventario_ns.expect(stock_minimo_input, validate=True)
+    @inventario_ns.marshal_with(producto_model)
+    def patch(self, producto_id):
+        try:
+            return InventarioService.actualizar_stock_minimo(
+                producto_id,
+                inventario_ns.payload.get("stock_minimo")
+            )
         except LookupError as exc:
             inventario_ns.abort(404, str(exc))
         except ValueError as exc:

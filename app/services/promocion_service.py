@@ -1,5 +1,7 @@
 
 from app import db
+from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 from app.models.promocion import Promocion
 from app.models.producto import Producto
 from app.repositories.promocion_repository import PromocionRepository
@@ -43,15 +45,30 @@ class PromocionService:
             raise ValueError("El porcentaje de descuento es obligatorio")
 
         try:
-            porcentaje = float(porcentaje)
-        except (TypeError, ValueError):
+            porcentaje = Decimal(str(porcentaje))
+        except (InvalidOperation, TypeError, ValueError):
             raise ValueError("El porcentaje debe ser numérico")
 
-        if porcentaje <= 0 or porcentaje > 100:
+        if not porcentaje.is_finite() or porcentaje < 0 or porcentaje > 100:
             raise ValueError("El descuento debe estar entre 0 y 100")
 
         if fecha_inicio is None or fecha_fin is None:
             raise ValueError("Las fechas de inicio y fin son obligatorias")
+
+        fechas = []
+        for fecha in (fecha_inicio, fecha_fin):
+            if isinstance(fecha, str):
+                try:
+                    fecha = datetime.fromisoformat(fecha.replace("Z", "+00:00"))
+                except ValueError:
+                    raise ValueError("Las fechas de vigencia deben tener formato ISO válido")
+            if not isinstance(fecha, datetime):
+                raise ValueError("Las fechas de vigencia deben ser fechas válidas")
+            if fecha.tzinfo is not None:
+                fecha = fecha.astimezone(timezone.utc).replace(tzinfo=None)
+            fechas.append(fecha)
+
+        fecha_inicio, fecha_fin = fechas
 
         if fecha_inicio >= fecha_fin:
             raise ValueError("La fecha de fin debe ser posterior a la de inicio")

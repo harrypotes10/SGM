@@ -54,7 +54,7 @@ class ComprobantesPruebas(unittest.TestCase):
 
     def venta(self):
         return self.llamar('POST', '/api/ventas/', datos=dict(sesion_caja_id=self.sid, metodo_pago='Efectivo',
-            detalles=[dict(producto_id=self.pid, cantidad=2)]), esperado=201)['id']
+            importe_recibido=10, detalles=[dict(producto_id=self.pid, cantidad=2)]), esperado=201)['id']
 
     def conteos(self):
         return (Venta.query.count(), Ticket.query.count(), Pago.query.count(), MovimientoStock.query.count(),
@@ -80,11 +80,61 @@ class ComprobantesPruebas(unittest.TestCase):
                                 porcentaje_descuento=20, fecha_inicio=ahora - timedelta(days=1),
                                 fecha_fin=ahora + timedelta(days=1), estado=True))
         db.session.commit()
-        vid = self.venta()
+        vid = self.llamar('POST', '/api/ventas/', datos=dict(sesion_caja_id=self.sid,
+            metodo_pago='Efectivo', importe_recibido=8,
+            detalles=[dict(producto_id=self.pid, cantidad=2)]), esperado=201)['id']
         t = self.llamar('GET', f'/api/ventas/{vid}/ticket')
         self.assertEqual((t['subtotal'], t['descuento'], t['total']), (10, 2, 8))
         self.assertEqual(t['detalles'][0]['descuento_porcentaje'], 20)
         self.assertEqual(t['detalles'][0]['subtotal'], 8)
+
+    def test_promociones_aceptan_limites_y_aplican_solo_mayor(self):
+        inicio = (datetime.utcnow() - timedelta(days=1)).isoformat()
+        fin = (datetime.utcnow() + timedelta(days=1)).isoformat()
+        base = {'nombre': 'Promo límite', 'producto_id': self.pid,
+                'fecha_inicio': inicio, 'fecha_fin': fin}
+        for valor in (0, 100):
+            respuesta = self.llamar('POST', '/api/promociones/', rol='Administrador',
+                                    datos=dict(base, porcentaje_descuento=valor), esperado=201)
+            self.assertEqual(respuesta['porcentaje_descuento'], valor)
+        for valor in (-1, 101):
+            self.llamar('POST', '/api/promociones/', rol='Administrador',
+                        datos=dict(base, porcentaje_descuento=valor), esperado=400)
+        for inicio_invalido, fin_invalido in ((fin, inicio), (inicio, inicio)):
+            self.llamar('POST', '/api/promociones/', rol='Administrador',
+                        datos=dict(base, porcentaje_descuento=5,
+                                   fecha_inicio=inicio_invalido, fecha_fin=fin_invalido), esperado=400)
+
+        ahora = datetime.utcnow()
+        db.session.add_all([
+            Promocion(nombre='Promo 10', producto_id=self.pid, porcentaje_descuento=10,
+                      fecha_inicio=ahora - timedelta(days=1), fecha_fin=ahora + timedelta(days=1), estado=True),
+            Promocion(nombre='Promo 15', producto_id=self.pid, porcentaje_descuento=15,
+                      fecha_inicio=ahora - timedelta(days=1), fecha_fin=ahora + timedelta(days=1), estado=True)
+        ])
+        db.session.commit()
+        for promo in Promocion.query.filter(Promocion.nombre == 'Promo límite').all():
+            promo.estado = False
+        db.session.commit()
+        vid = self.llamar('POST', '/api/ventas/', datos=dict(sesion_caja_id=self.sid,
+            metodo_pago='Efectivo', importe_recibido=8.5,
+            detalles=[dict(producto_id=self.pid, cantidad=2)]), esperado=201)['id']
+        ticket = self.llamar('GET', f'/api/ventas/{vid}/ticket')
+        self.assertEqual(ticket['total'], 8.5)
+        self.assertEqual(ticket['detalles'][0]['descuento_porcentaje'], 15)
+
+    def test_pago_debe_coincidir_exactamente_y_rechazo_no_deja_cambios(self):
+        producto = db.session.get(Producto, self.pid)
+        producto.precio_venta = 6
+        db.session.commit()
+        antes = self.conteos()
+        datos = dict(sesion_caja_id=self.sid, metodo_pago='Efectivo', importe_recibido=11,
+                     detalles=[dict(producto_id=self.pid, cantidad=2)])
+        self.llamar('POST', '/api/ventas/', datos=datos, esperado=400)
+        self.assertEqual(self.conteos(), antes)
+        vid = self.llamar('POST', '/api/ventas/', datos=dict(datos, importe_recibido=12), esperado=201)['id']
+        self.assertEqual(float(db.session.get(Venta, vid).total), 12)
+        self.assertEqual(float(Pago.query.filter_by(venta_id=vid).one().importe), 12)
 
     def test_ticket_datos_historicos(self):
         p = db.session.get(Producto, self.pid)

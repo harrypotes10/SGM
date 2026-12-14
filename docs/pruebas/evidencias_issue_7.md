@@ -1,4 +1,4 @@
-﻿# Evidencias de pruebas – Issue #7
+# Evidencias de pruebas – Issue #7
 ## Pedidos y proveedores
 
 **Proyecto:** Sistema de Gestión de Minimercado (SGM)
@@ -166,3 +166,68 @@ Se verificó la creación de pedidos con proveedor y dos productos, el estado in
 **Conclusión:** el sistema rechazó correctamente la recepción y evitó registrar nuevas unidades para el pedido cancelado.
 
 **Evidencia:** respuesta HTTP 400 obtenida en Swagger.
+
+---
+
+# Evidencias de pruebas – Issue #8
+
+## RF-02 – Registro de productos
+
+**Objetivo:** Verificar que el sistema permita registrar productos válidos y rechace códigos duplicados y precios negativos.
+
+### Prueba 1. Registrar producto válido
+
+**Solicitud:** `POST /api/inventario/productos`
+
+**Datos enviados:**
+- Código: PROD-003.
+- Nombre: Aceite de prueba.
+- Categoría: Abarrotes.
+- Precio de compra: USD 2,00.
+- Precio de venta: USD 2,50.
+- Stock actual: 10.
+- Stock mínimo: 5.
+
+**Resultado obtenido:** HTTP 201 – CREATED.
+
+El producto fue registrado correctamente con ID 3.
+
+**Estado:** APROBADO.
+
+### Prueba 2. Rechazar código duplicado
+
+Se intentó registrar nuevamente el producto utilizando el código PROD-003.
+
+**Resultado obtenido:** HTTP 400 – BAD REQUEST.
+
+```json
+{
+  "message": "Ya existe un producto con ese codigo"
+}
+```
+
+El sistema impidió el registro de un producto con un código existente.
+
+**Estado:** APROBADO.
+
+### Prueba 3. Rechazar precio negativo
+
+Se intentó registrar un producto con precio de venta de -5.
+
+**Resultado obtenido:** HTTP 400 – BAD REQUEST.
+
+```json
+{
+  "message": "Los precios no pueden ser negativos"
+}
+```
+
+El sistema rechazó correctamente los precios negativos.
+
+**Estado:** APROBADO.
+
+### Conclusión
+
+Las tres pruebas manuales del requisito RF-02 fueron satisfactorias. Se comprobó el registro de productos válidos y el rechazo de códigos duplicados y precios negativos mediante Swagger.
+
+**Evidencia:** respuestas HTTP obtenidas durante las pruebas del servicio REST.

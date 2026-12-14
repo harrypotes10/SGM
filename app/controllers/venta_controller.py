@@ -22,6 +22,8 @@ venta_input = venta_ns.model("RegistrarVenta", {
     "sesion_caja_id": fields.Integer(required=True),
     "usuario_id": fields.Integer(required=False, description="Opcional: debe coincidir con el usuario del token"),
     "cliente_id": fields.Integer(required=False),
+    "importe_recibido": fields.Float(required=True, min=0,
+                                     description="Debe coincidir exactamente con el total calculado"),
     "metodo_pago": fields.String(
         required=True,
         enum=["Efectivo", "Tarjeta", "Transferencia"]

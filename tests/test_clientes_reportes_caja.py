@@ -58,6 +58,7 @@ class SGMPruebas(unittest.TestCase):
 
     def venta(self, sid, cantidad, metodo, cid=None, esperado=201):
         data = {'usuario_id': self.uid, 'sesion_caja_id': sid, 'metodo_pago': metodo,
+                'importe_recibido': 3 * cantidad,
                 'detalles': [{'producto_id': self.pid, 'cantidad': cantidad}]}
         if cid is not None:
             data['cliente_id'] = cid

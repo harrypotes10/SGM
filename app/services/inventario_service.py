@@ -15,6 +15,70 @@ class InventarioService:
         return InventarioRepository.obtener_productos()
 
     @staticmethod
+    def crear_producto(datos):
+        from app.models.producto import Producto
+
+        codigo = datos.get("codigo")
+        nombre = datos.get("nombre")
+        categoria = datos.get("categoria", "Sin categoria")
+        descripcion = datos.get("descripcion")
+        precio_compra = datos.get("precio_compra")
+        precio_venta = datos.get("precio_venta")
+        stock_actual = datos.get("stock_actual", 0)
+        stock_minimo = datos.get("stock_minimo", 0)
+        estado = datos.get("estado", True)
+
+        if not isinstance(codigo, str) or not codigo.strip():
+            raise ValueError("El codigo es obligatorio")
+
+        if InventarioRepository.obtener_producto_por_codigo(codigo.strip()):
+            raise ValueError("Ya existe un producto con ese codigo")
+
+        if not isinstance(nombre, str) or not nombre.strip():
+            raise ValueError("El nombre es obligatorio")
+
+        if precio_compra is None or precio_venta is None:
+            raise ValueError("Los precios son obligatorios")
+
+        try:
+            precio_compra = float(precio_compra)
+            precio_venta = float(precio_venta)
+        except (TypeError, ValueError):
+            raise ValueError("Los precios deben ser numericos")
+
+        if precio_compra < 0 or precio_venta < 0:
+            raise ValueError("Los precios no pueden ser negativos")
+
+        if not isinstance(stock_actual, int) or isinstance(stock_actual, bool) or stock_actual < 0:
+            raise ValueError("El stock actual debe ser un entero no negativo")
+
+        if not isinstance(stock_minimo, int) or isinstance(stock_minimo, bool) or stock_minimo < 0:
+            raise ValueError("El stock minimo debe ser un entero no negativo")
+
+        if not isinstance(estado, bool):
+            raise ValueError("El estado debe ser verdadero o falso")
+
+        producto = Producto(
+            codigo=codigo.strip(),
+            nombre=nombre.strip(),
+            categoria=categoria.strip() if isinstance(categoria, str) else "Sin categoria",
+            descripcion=descripcion,
+            precio_compra=precio_compra,
+            precio_venta=precio_venta,
+            stock_actual=stock_actual,
+            stock_minimo=stock_minimo,
+            estado=estado
+        )
+
+        try:
+            InventarioRepository.agregar(producto)
+            InventarioRepository.guardar()
+            return producto
+        except Exception:
+            db.session.rollback()
+            raise
+
+    @staticmethod
     def obtener_producto_por_id(producto_id):
         producto = InventarioRepository.obtener_producto_por_id(producto_id)
 
@@ -26,6 +90,22 @@ class InventarioService:
     @staticmethod
     def obtener_alertas_stock():
         return InventarioRepository.obtener_productos_stock_bajo()
+
+
+    @staticmethod
+    def actualizar_stock_minimo(producto_id, nuevo_minimo):
+        if not isinstance(nuevo_minimo, int) or isinstance(nuevo_minimo, bool) or nuevo_minimo < 0:
+            raise ValueError("El stock minimo debe ser un entero no negativo")
+
+        producto = InventarioRepository.obtener_producto_por_id(producto_id)
+
+        if not producto:
+            raise LookupError("Producto no encontrado")
+
+        producto.stock_minimo = nuevo_minimo
+        InventarioRepository.guardar()
+
+        return producto
 
     @staticmethod
     def obtener_movimientos(producto_id=None):
