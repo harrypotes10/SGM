@@ -231,3 +231,129 @@ El sistema rechazó correctamente los precios negativos.
 Las tres pruebas manuales del requisito RF-02 fueron satisfactorias. Se comprobó el registro de productos válidos y el rechazo de códigos duplicados y precios negativos mediante Swagger.
 
 **Evidencia:** respuestas HTTP obtenidas durante las pruebas del servicio REST.
+
+## RF-08 – Recepción parcial y total (Pedido ID 4)
+
+**Pedido utilizado:** ID 4
+**Proveedor:** ID 2
+**Fecha de creación:** 2026-12-14
+**Estado inicial:** Pendiente
+**Detalle de pedido:** ID 5
+**Producto:** ID 1
+**Cantidad solicitada:** 4 unidades
+**Cantidad recibida inicialmente:** 0 unidades.
+
+### Prueba 1. Recepción parcial y registro de ubicación
+
+**Solicitud:** `POST /api/inventario/pedidos/4/recepciones`
+
+**Datos enviados:**
+
+```json
+{
+  "detalle_pedido_id": 5,
+  "cantidad": 2,
+  "ubicacion": "Estanteria A-01"
+}
+```
+
+**Resultado:** HTTP 201 – CREATED.
+
+**Respuesta:**
+
+```json
+{
+  "id": 9,
+  "pedido_id": 4,
+  "usuario_id": 2
+}
+```
+
+**Verificación posterior en PostgreSQL:**
+
+- Recepción ID: 9.
+- Fecha: 2026-12-14 02:53:20.877879.
+- Pedido: 4.
+- Detalle de recepción ID: 9.
+- Cantidad: 2.
+- Ubicación: Estanteria A-01.
+- Detalle de pedido: 5.
+
+**Resultado: APROBADO.** Se verificó que la fecha se genera automáticamente y que la cantidad y ubicación quedan almacenadas correctamente.
+
+### Prueba 2. Recepción de las unidades restantes
+
+Se registraron las 2 unidades pendientes mediante una segunda solicitud de recepción.
+
+**Solicitud:** `POST /api/inventario/pedidos/4/recepciones`
+
+**Datos enviados:**
+
+```json
+{
+  "detalle_pedido_id": 5,
+  "cantidad": 2,
+  "ubicacion": "Estanteria A-01"
+}
+```
+
+**Resultado:** HTTP 201 – CREATED.
+
+**Respuesta:**
+
+```json
+{
+  "id": 10,
+  "pedido_id": 4,
+  "usuario_id": 2
+}
+```
+
+**Resultado: APROBADO.** Se registró la segunda recepción, completando las 4 unidades solicitadas.
+
+### Prueba 3. Rechazo de recepción adicional
+
+Se intentó registrar una unidad adicional después de completar el pedido.
+
+**Solicitud:** `POST /api/inventario/pedidos/4/recepciones`
+
+**Datos enviados:**
+
+```json
+{
+  "detalle_pedido_id": 5,
+  "cantidad": 1,
+  "ubicacion": "Estanteria A-01"
+}
+```
+
+**Resultado:** HTTP 400 – BAD REQUEST.
+
+**Respuesta:**
+
+```json
+{
+  "message": "El pedido ya fue recibido completamente"
+}
+```
+
+**Resultado: APROBADO.** El sistema impidió registrar más unidades una vez completada la recepción.
+
+### Prueba 4. Verificación final del pedido y del inventario
+
+Consulta realizada directamente en PostgreSQL.
+
+**Resultados:**
+
+- Pedido ID: 4.
+- Estado: Recibido.
+- Cantidad recibida: 4.
+- Stock actual del producto ID 1: 33 unidades.
+
+**Resultado: APROBADO.** Se verificó que el pedido cambió a estado Recibido, que la cantidad recibida coincide con la solicitada y que el inventario refleja las recepciones registradas.
+
+### Conclusión actualizada de RF-08
+
+Las pruebas comprobaron las recepciones parciales y totales, el registro automático de la fecha, el almacenamiento de la ubicación, la actualización del inventario y el rechazo de recepciones adicionales cuando el pedido ya está completo.
+
+**Limitación:** no se realizó una prueba específica de duplicación de una misma operación mientras el pedido permanecía pendiente. Ese escenario no se considera probado.
