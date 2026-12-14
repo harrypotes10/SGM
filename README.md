@@ -1,66 +1,126 @@
 # SGM — Sistema de Gestión de Minimercado
-Universidad Politécnica Salesiana | Ingeniería de Software | Grupo 01
 
-Integrantes: Moreno Isaac y Harry Potes. Backend académico de una sucursal, basado en SRS T02.01 y SDD T02.02. Monolito modular por capas: `controllers` (HTTP/Swagger), `services` (reglas), `repositories` (persistencia), `models` (entidades SQLAlchemy). Flask, Flask-RESTX, PostgreSQL y Alembic. No es un sistema listo para producción.
+Universidad Politécnica Salesiana | Ingeniería de Software | Grupo 01  
+Integrantes: Moreno Isaac y Harry Potes.  
+Actividad T02.03 — Construcción de aplicación de software.
 
-## Ejecución local (Windows PowerShell)
-1. Instalar Python 3.12 y PostgreSQL. Crear una base de desarrollo vacía y un usuario con permisos sobre ella; no usar datos reales.
-2. Desde la raíz del repositorio:
+Backend académico para un minimercado de una sucursal, desarrollado a partir de la SRS (T02.01) y la SDD (T02.02). La aplicación expone servicios REST documentados mediante Swagger/OpenAPI. No es un sistema certificado para producción.
+
+## Tecnologías y arquitectura
+
+- Python 3.12, Flask y Flask-RESTX.
+- PostgreSQL 17, SQLAlchemy, Flask-Migrate/Alembic y psycopg.
+- ReportLab para etiquetas PDF con código de barras Code 128.
+- Git/GitHub para tareas, contribuciones e integración; unittest para pruebas.
+
+Monolito modular organizado por capas:
+
+| Directorio | Responsabilidad |
+|---|---|
+| `app/controllers/` | Solicitudes HTTP, respuestas y documentación Swagger. |
+| `app/services/` | Reglas de negocio, validaciones y coordinación de operaciones. |
+| `app/repositories/` | Consultas y persistencia de datos. |
+| `app/models/` | Entidades y relaciones SQLAlchemy. |
+| `app/authorization.py` | Política de acceso por operación y rol. |
+| `migrations/` | Evolución del esquema de base de datos. |
+| `tests/` | Pruebas automatizadas del backend. |
+| `docs/` | SRS, SDD, trazabilidad y evidencias. |
+
+## Instalación y ejecución local (Windows PowerShell)
+
+1. Instalar Python 3.12 y PostgreSQL. Crear una base de desarrollo y un usuario con permisos sobre ella; utilizar exclusivamente datos ficticios.
+2. Clonar el repositorio (requiere acceso) y situarse en su raíz:
    ```powershell
+   git clone https://github.com/harrypotes10/SGM.git
+   cd SGM
    py -3.12 -m venv .venv
    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-   Copy-Item .env.example .env
    ```
-3. Editar `.env` con valores locales. No publicar ese archivo. No repetir `Copy-Item` si ya existe.
-4. Aplicar migraciones existentes y arrancar:
+3. Crear el archivo local de configuración solamente si no existe:
+   ```powershell
+   if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+   ```
+   Configurar `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`, `DB_NAME` y `SECRET_KEY` con valores propios. Usar una clave aleatoria de al menos 32 caracteres (por ejemplo, generada localmente con `python -c "import secrets; print(secrets.token_hex(32))"`). No compartir ni versionar `.env`, claves o tokens. `FACTURACION_MODO` es opcional y su valor predeterminado es `simulada`.
+4. Aplicar las migraciones y crear el primer administrador local si todavía no existe:
    ```powershell
    .\.venv\Scripts\python.exe -m flask --app run:app db upgrade
+   .\.venv\Scripts\python.exe -m scripts.crear_admin
+   ```
+5. Iniciar la aplicación:
+   ```powershell
    .\.venv\Scripts\python.exe run.py
    ```
-5. Abrir `http://127.0.0.1:5000/swagger`. `GET /test-db` comprueba la conexión.
+   Abrir `http://127.0.0.1:5000/swagger`. La ruta local `GET /test-db` permite comprobar la conexión.
+6. Iniciar sesión en `POST /api/auth/login`. En Swagger, seleccionar **Authorize** y escribir `Bearer ` seguido del token recibido. Crear los usuarios de prueba mediante la API como administrador.
 
-## Pruebas de los aportes
+Para una copia existente, no recrear el entorno ni sobrescribir `.env`: actualizar con `git pull --ff-only origin main` (estando en `main` y con el árbol limpio), instalar dependencias y comprobar las migraciones.
+
+## Módulos y servicios principales
+
+Todas las rutas de la tabla tienen prefijo `/api/`. Consultar Swagger para los parámetros, cuerpos y respuestas de cada operación.
+
+| Módulo | Operaciones principales |
+|---|---|
+| Autenticación y usuarios | `POST auth/login`; `GET/POST usuarios/`; `PATCH usuarios/{usuario_id}/estado`. |
+| Configuración | `GET/POST configuracion/`; cambio de stock mínimo por producto en inventario. |
+| Proveedores | `GET/POST proveedores/`; consulta y mantenimiento de proveedor por ID. |
+| Pedidos | `GET/POST pedidos/`; `GET pedidos/{pedido_id}`; `GET pedidos/proveedor/{proveedor_id}` con `fecha_inicio` y `fecha_fin`. |
+| Inventario | `GET/POST inventario/productos`; consulta por ID, alertas, movimientos, ajustes, recepciones; `PATCH inventario/productos/{producto_id}/categoria` y `/stock-minimo`. |
+| Etiquetas | `GET inventario/productos/{producto_id}/etiqueta.pdf` (PDF Code 128). |
+| Ventas y comprobantes | `GET/POST ventas/`; consulta por ID; `GET ventas/{venta_id}/ticket`; `GET/POST ventas/{venta_id}/factura`. |
+| Promociones | `GET/POST promociones/`; consulta por ID y cambio de estado. |
+| Caja | Consulta de sesiones y movimientos; `POST caja/abrir`, `POST caja/movimientos` y `POST caja/cerrar`. |
+| Clientes | `GET/POST clientes/`; consulta por ID; `GET clientes/{cliente_id}/historial` con `inicio` y `fin`. |
+| Reportes | `GET reportes/inventario`, `reportes/ventas`, `reportes/caja/{sesion_id}` y `reportes/clientes-frecuentes`. |
+
+En ventas, `importe_recibido` es obligatorio y debe coincidir exactamente con el total calculado por el servidor. Se admiten Efectivo, Tarjeta y Transferencia como métodos registrados (sin integración con procesadores de pago). Entre promociones vigentes para un mismo producto se aplica el mayor descuento. La factura es simulada: enviar `{"simulated_result":"rechazada"}` o `{"simulated_result":"autorizada"}` al servicio POST; un rechazo admite reintento y la autorización es idempotente. No se emiten documentos fiscales ni se establece comunicación con el SRI.
+
+## Autenticación y permisos
+
+- Las operaciones registradas de `/api/` requieren token salvo el inicio de sesión. Las rutas nuevas deben declararse en `app/authorization.py`.
+- Administrador: supervisión de operaciones, gestión de usuarios, registro de productos, ajustes manuales, ingresos/egresos, reportes e historial de compras.
+- Cajero: ventas, comprobantes, apertura/cierre, clientes, consultas de catálogo, caja y promociones.
+- Bodeguero: proveedores, pedidos, consultas de inventario, stock mínimo, recepciones y etiquetas.
+- En las operaciones de caja, ventas, ajustes y recepciones, el actor se obtiene del token; si se envía `usuario_id`, debe coincidir con el usuario autenticado.
+- Sin token válido: 401; con permiso insuficiente: 403. La autorización es por operación y rol, no por propiedad individual de todos los recursos.
+
+## Pruebas y estado de integración
+
+Versión de código verificada: `2910d70` en `main` (14 de diciembre de 2026, antes de actualizar esta documentación).
+
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m flask --app run:app db current
+.\.venv\Scripts\python.exe -m flask --app run:app db heads
 ```
-Las pruebas automatizadas usan SQLite temporal en memoria, sin modificar PostgreSQL. Ejecutarlas también en el equipo del grupo y probar manualmente Swagger contra PostgreSQL; no prueban bloqueo concurrente ni migraciones PostgreSQL. Ver [guía y trazabilidad](docs/pruebas-y-trazabilidad.md).
 
-## Servicios añadidos
-- `POST /api/clientes/`, `GET /api/clientes/`, `GET /api/clientes/{cliente_id}`; `GET /api/clientes/{cliente_id}/historial?inicio=YYYY-MM-DD&fin=YYYY-MM-DD`.
-- `GET /api/reportes/inventario`, `GET /api/reportes/ventas`, `GET /api/reportes/caja/{sesion_id}`, `GET /api/reportes/clientes-frecuentes`.
-- `PATCH /api/inventario/productos/{producto_id}/categoria`.
-- `GET /api/inventario/productos/{producto_id}/etiqueta.pdf`: descarga PDF Code 128 (RF-09, administrador y bodeguero). Instalar dependencias actualizadas.
-- `GET /api/ventas/{venta_id}/ticket`: consulta del ticket numerado (RF-13).
-- `POST /api/ventas/{venta_id}/factura` con `simulated_result` igual a `rechazada` o `autorizada`; `GET` en la misma ruta consulta el resultado (RF-14). Solo simulación local, sin validez fiscal. Un rechazo admite reintento; una autorización no se revierte.
-- Caja: rechazo de egreso superior al efectivo disponible; cálculo basado en pagos confirmados.
+| Verificación | Resultado observado el 14/12/2026 |
+|---|---|
+| Pruebas automatizadas | 27 ejecutadas, 27 aprobadas (`OK`), 12.848 segundos. |
+| Base de datos de desarrollo | Conexión PostgreSQL confirmada por Alembic. |
+| Migración actual y disponible | `b93f04a6c217 (head)` en ambos comandos. |
+| Git antes de la actualización documental | `main` sincronizada con `origin/main`, árbol limpio. |
 
-## Autenticación y permisos (RNF-03)
-
-- Crear el administrador local, si no existe, con `python -m scripts.crear_admin`.
-- Iniciar sesión en `POST /api/auth/login` y en Swagger usar Authorize con `Bearer ` seguido del token. No publicar tokens ni contraseñas.
-- Las operaciones de `/api/` requieren token, salvo el inicio de sesión. Las nuevas rutas deben incorporarse explícitamente en `app/authorization.py`.
-- El administrador puede supervisar todas las operaciones actuales; los demás perfiles tienen permisos limitados.
-- El cajero opera ventas, apertura/cierre y registro de clientes; puede consultar productos, promociones y caja. El historial de compras, ajustes de stock, ingresos/egresos y reportes son administrativos (RF-10, RF-18, RF-20, RF-21 a RF-24).
-- El bodeguero gestiona proveedores, consulta inventario y registra recepciones. Puede generar etiquetas PDF. No puede ajustar existencias manualmente ni operar ventas/caja.
-- En ventas, caja, ajustes y recepciones, el actor se obtiene del token. `usuario_id` es opcional por compatibilidad; si se envía y no coincide, se rechaza con 403.
-- Sin token válido: 401. Con token válido y permiso insuficiente: 403. Swagger sigue accesible localmente para documentar la API. No exponer el servidor de desarrollo en Internet.
+Las pruebas automatizadas usan SQLite temporal en memoria. No certifican concurrencia, migraciones o rendimiento de PostgreSQL. Las verificaciones manuales en Swagger están registradas en la documentación de pruebas; no se ha repetido cada escenario manual el 14/12. El resultado `OK` coexistió con advertencias de obsolescencia de `datetime.utcnow()` y `Query.get()`.
 
 ## Trabajo colaborativo
-Consultar Issues y pull requests para los responsables reales, cambios y pruebas. Propuesta de reparto: Harry, módulos originales y revisión de integración; Isaac, clientes, reportes, pruebas de caja y documentación. Registrar contribuciones efectivas con commits propios, no atribuir trabajo ajeno. Declarar asistencia de IA según T02.03.
 
-## Limitaciones de la versión
-La API incorpora autenticación y autorización por operación. Todavía no expone registro de productos; tampoco asegura apertura de caja única ante concurrencia ni registra auditoría completa. Los permisos se aplican por rol, no por propiedad individual de cada venta o sesión de caja. Revisar además pedidos y recepción, pago informado, manejo de errores, seguridad y requisitos no funcionales. Los informes agrupan por nombre/categoría actuales; fechas en UTC por coherencia con el modelo existente. Las ventas anteriores a la migración de datos históricos de ticket muestran nombre/código actuales con una marca explícita; los importes siguen siendo históricos. La facturación usa el adaptador local (configuración FACTURACION_MODO=simulada), no conserva un historial separado de reintentos y no valida requisitos fiscales. No hay proveedor fiscal real, HTTPS ni mediciones de rendimiento/disponibilidad verificadas. Usar solo datos ficticios y entorno local hasta resolver seguridad. No afirmar cobertura total de la SRS.
+- Harry Potes: módulos iniciales de configuración, proveedores, inventario, ventas, promociones y caja; ampliaciones de productos, pedidos, recepciones, stock mínimo, promociones y pagos (Issues #7 y #8).
+- Isaac Moreno: clientes, reportes, pruebas y validaciones de caja, documentación, autenticación y usuarios, autorización por roles, etiquetas PDF y comprobantes (Issues #2 a #6, además de aportes iniciales).
+- La rama `feature/completar-sgm-isaac` se integró mediante el Pull Request #10, según el historial local. Los commits de ambos integrantes se encuentran en `main`. El Issue #9 corresponde a la verificación final de integración.
 
-## Documentación del proyecto
+Consultar el historial real, Issues y pull requests para atribución y estado de seguimiento. Se utilizó ChatGPT como apoyo de desarrollo y documentación; la declaración individual y la revisión crítica se consignan en el informe T02.03 y en la trazabilidad.
 
-El desarrollo del Sistema de Gestión de Minimercado se fundamenta en los documentos elaborados durante las actividades T02.01 y T02.02 de la asignatura Ingeniería de Software.
+## Documentación y evidencias
 
-| Documento | Descripción |
+| Documento | Contenido |
 |---|---|
-| [SRS - T02.01](docs/SRS-T02.01.pdf) | Especificación de los 24 requerimientos funcionales y 9 requerimientos no funcionales, incluyendo criterios de aceptación. |
-| [SDD - T02.02](docs/SDD-T02.02.pdf) | Descripción de la arquitectura, decisiones de diseño, diagramas UML y modelo entidad-relación. |
-| [Pruebas funcionales y trazabilidad](docs/pruebas-y-trazabilidad.md) | Matriz de trazabilidad, procedimientos de prueba, resultados obtenidos y declaración de uso de inteligencia artificial. |
+| [SRS T02.01](docs/SRS-T02.01.pdf) | 24 requerimientos funcionales, 9 no funcionales y criterios de aceptación. |
+| [SDD T02.02](docs/SDD-T02.02.pdf) | Arquitectura, diseño y modelos del sistema. |
+| [Pruebas funcionales y trazabilidad](docs/pruebas-y-trazabilidad.md) | Matriz actualizada, resultados, historial y limitaciones. |
+| [Evidencias de pedidos, recepciones y productos](docs/pruebas/evidencias_issue_7.md) | Pruebas manuales de RF-02, RF-05, RF-06 y RF-08. |
+| [Evidencias de stock mínimo, promociones y pagos](docs/pruebas/evidencias_issue_8_rf03_rf12_rf16.md) | Pruebas automatizadas y manuales de RF-03, RF-12 y RF-16. |
 
-La implementación utiliza una arquitectura por capas, organizada como un monolito modular, manteniendo la separación de responsabilidades entre modelos, repositorios, servicios y controladores.
+## Alcance y limitaciones
 
-Los requerimientos implementados y pendientes se gestionan mediante GitHub Issues, control de versiones y solicitudes de integración (Pull Requests).
+El backend incorpora servicios para los módulos previstos; la aprobación de 27 pruebas no equivale a cumplimiento completo de todos los criterios de la SRS. Quedan por verificar la concurrencia de apertura de caja, ajustes y recepciones, la duplicación de recepciones mientras un pedido sigue pendiente, la reversión ante fallos de persistencia y la auditoría completa. Los reportes agrupan por nombre/categoría actuales; las ventas anteriores a la migración histórica muestran nombre/código actuales con marca explícita. El ticket es una respuesta JSON, no una impresión física. La factura simulada no conserva historial separado de intentos ni tiene validez fiscal. No se han acreditado HTTPS, disponibilidad, rendimiento, respaldo/restauración, usabilidad con cinco usuarios o compatibilidad completa de navegadores. Usar solo datos ficticios y entorno local; no publicar el servidor de desarrollo en Internet.

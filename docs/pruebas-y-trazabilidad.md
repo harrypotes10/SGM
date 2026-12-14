@@ -1,40 +1,158 @@
 # Pruebas funcionales y trazabilidad
-Base revisada: ZIP SGM-main recibido (último commit visible en captura 97040bb; ZIP sin historial Git). Los cambios se proponen para revisión e integración.
 
-| SRS | Implementación / prueba | Estado |
+Proyecto: Sistema de Gestión de Minimercado (SGM) | UPS | Grupo 01  
+Actividad: T02.03 — Construcción de aplicación de software.  
+Actualización: 14 de diciembre de 2026.  
+Versión de código verificada: `2910d70`, rama `main` (antes de este cambio documental).
+
+## 1. Resultados de la integración final
+
+Entorno de ejecución informado: Windows, Python 3.12, Flask, PostgreSQL 17 y Visual Studio Code. Las pruebas automatizadas se ejecutan con SQLite en memoria; los comandos de migración utilizan PostgreSQL de desarrollo.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Resumen observado en la terminal del estudiante el 14/12/2026:
+
+```text
+Ran 27 tests in 12.848s
+
+OK
+```
+
+| Archivo | Casos definidos | Resultado del conjunto |
+|---|---:|---|
+| `tests/test_autorizacion_roles.py` | 6 | Aprobado |
+| `tests/test_clientes_reportes_caja.py` | 4 | Aprobado |
+| `tests/test_comprobantes.py` | 8 | Aprobado |
+| `tests/test_etiquetas_pdf.py` | 4 | Aprobado |
+| `tests/test_usuarios_auth.py` | 5 | Aprobado |
+| **Total** | **27** | **27 aprobadas, 0 fallidas** |
+
+Los conteos corresponden a los métodos de prueba del ZIP final y al resultado global observado. No son porcentajes de cobertura de código ni de cumplimiento de la SRS.
+
+### PostgreSQL y control de versiones
+
+- `flask --app run:app db current`: `b93f04a6c217 (head)`, con contexto PostgreSQL.
+- `flask --app run:app db heads`: `b93f04a6c217 (head)`.
+- Seis archivos de migración en el repositorio; la revisión de base y la última revisión disponible coinciden.
+- `git status`: rama `main` sincronizada con `origin/main`, árbol limpio antes de editar la documentación.
+- Advertencias no bloqueantes: `DeprecationWarning` por `datetime.utcnow()` y `LegacyAPIWarning` por `Query.get()`. Su actualización queda como mejora de mantenimiento.
+
+Fuente: captura de la terminal del estudiante del 14/12/2026 y revisión del ZIP actualizado del repositorio. Las pruebas manuales anteriores no se contabilizan como nuevas ejecuciones de esa fecha.
+
+## 2. Matriz de trazabilidad funcional (SRS T02.01)
+
+Las rutas se indican sin el prefijo `/api/`. Los estados distinguen implementación, evidencia de casos concretos y verificaciones pendientes; no certifican cumplimiento íntegro.
+
+| ID | Requisito | Servicio principal | Evidencia y alcance |
+|---|---|---|---|
+| RF-01 | Usuarios y autenticación | POST auth/login; GET/POST usuarios/; PATCH usuarios/{usuario_id}/estado | Automatizada: altas, duplicados, hash, desactivación y revocación. |
+| RF-02 | Registro de productos | POST inventario/productos | Manual: alta 201; código duplicado y precio negativo 400. |
+| RF-03 | Configuración y stock mínimo | GET/POST configuracion/; PATCH inventario/productos/{producto_id}/stock-minimo | Automatizada y manual: cambio del mínimo, alertas y permisos; configuración comercial consultada. |
+| RF-04 | Proveedores | GET/POST proveedores/; mantenimiento por ID | Servicio presente; falta acreditar todos los casos específicos de aceptación. |
+| RF-05 | Registro de pedidos | POST pedidos/ | Manual: pedido con dos productos, rechazo de cantidad cero. |
+| RF-06 | Historial de pedidos | GET pedidos/proveedor/{proveedor_id} | Manual: proveedor e intervalo de fechas. |
+| RF-07 | Consulta de stock y alertas | GET inventario/productos; GET inventario/alertas | Automatizada: alerta por umbral y permisos; consulta disponible. |
+| RF-08 | Recepción de mercancía | POST inventario/pedidos/{pedido_id}/recepciones | Manual: parcial, total, exceso y cancelado. Duplicación durante pedido pendiente y concurrencia sin verificar. |
+| RF-09 | Etiquetas de productos | GET inventario/productos/{producto_id}/etiqueta.pdf | Automatizada y manual: descarga, permisos, errores; decodificación digital previa. Impresión/lector físico sin acreditar. |
+| RF-10 | Ajustes de inventario | POST inventario/productos/{producto_id}/ajustes | Servicio y permisos presentes; falta completar evidencia de auditoría y concurrencia. |
+| RF-11 | Registro de ventas | POST ventas/ | Automatizada y manual: venta, stock y pago. Concurrencia y fallos de persistencia no acreditados. |
+| RF-12 | Promociones y descuentos | GET/POST promociones/; aplicación en ventas | Automatizada y manual: límites, fechas y mayor descuento entre 10 % y 15 %. |
+| RF-13 | Ticket de venta | GET ventas/{venta_id}/ticket | Automatizada y manual: consulta, total, datos históricos de nuevas ventas; impresión física no implementada. |
+| RF-14 | Facturación simulada | GET/POST ventas/{venta_id}/factura | Automatizada y manual: autorización, reintento y errores. Sin SRI ni historial separado de intentos. |
+| RF-15 | Apertura de caja | POST caja/abrir | Automatizada: apertura y rechazo de segunda apertura secuencial. Concurrencia sin acreditar. |
+| RF-16 | Registro y validación de pago | POST ventas/ con importe_recibido | Automatizada y manual: importe exacto, rechazo sin cambios, métodos admitidos. |
+| RF-17 | Arqueo y cierre de caja | POST caja/cerrar | Automatizada y manual histórica: saldo esperado, contado, diferencia y bloqueo de venta posterior. |
+| RF-18 | Ingresos y egresos | POST caja/movimientos | Automatizada y manual histórica: movimientos, límite de efectivo y permiso de administrador. |
+| RF-19 | Registro de clientes | GET/POST clientes/; GET clientes/{cliente_id} | Automatizada y manual histórica: alta, duplicado e inexistente; venta anónima. |
+| RF-20 | Historial de compras | GET clientes/{cliente_id}/historial | Automatizada y manual histórica: filtros y compras; acceso administrativo. |
+| RF-21 | Reporte de inventario | GET reportes/inventario | Automatizada y manual histórica: stock y alerta. Repetir reporte tras recepción para evidencia integral. |
+| RF-22 | Reporte de ventas | GET reportes/ventas | Automatizada y manual histórica: productos/categorías, cantidades y netos; clasificación actual. |
+| RF-23 | Reporte de cierre de caja | GET reportes/caja/{sesion_id} | Automatizada y manual histórica: sesión cerrada, saldo y diferencia. |
+| RF-24 | Clientes frecuentes | GET reportes/clientes-frecuentes | Automatizada y manual histórica: compras confirmadas, excluye ventas anónimas. |
+
+## 3. Trazabilidad de requerimientos no funcionales
+
+| ID | Aspecto | Estado de verificación |
 |---|---|---|
-| RF-15 | POST caja/abrir: saldo 20, segunda apertura rechazada | Prueba preparada |
-| RF-16 | POST ventas/: Efectivo, Tarjeta, Transferencia; importe calculado por servidor | Parcial: no recibe importe ofrecido |
-| RF-17 | POST caja/cerrar: saldo esperado 31, contado 29, diferencia -2; venta posterior rechazada | Prueba preparada |
-| RF-18 | POST caja/movimientos: ingreso 10, egreso 5, egreso 100 rechazado | Prueba preparada; autorización pendiente |
-| RF-19 | POST clientes/ y GET cliente; identificación única; venta anónima | Prueba preparada |
-| RF-20 | GET clientes/{id}/historial con rango UTC | Prueba preparada |
-| RF-21 | GET reportes/inventario; alerta stock <= umbral | Prueba preparada |
-| RF-22 | GET reportes/ventas; agrupa subtotales netos por producto/categoría actual | Prueba preparada |
-| RF-23 | GET reportes/caja/{id}; solo cerradas | Prueba preparada |
-| RF-24 | GET reportes/clientes-frecuentes; cuenta ventas confirmadas, excluye anónimas | Prueba preparada |
+| RNF-01 | Rendimiento | No se ha medido el percentil exigido (95 % en máximo 2 s). El tiempo de unittest no es una prueba de carga. |
+| RNF-02 | Disponibilidad | No se ha medido el 99 % mensual. |
+| RNF-03 | Control de acceso | Pruebas de autenticación, roles, permisos y actor derivado del token aprobadas. Sin control individual de propiedad de todos los recursos. |
+| RNF-04 | Protección de credenciales | Hash de contraseñas y tokens firmados; HTTPS no verificado. |
+| RNF-05 | Integridad transaccional | Rechazo de pago incorrecto sin cambios comprobado en SQLite; falta prueba de fallo durante persistencia y concurrencia en PostgreSQL. |
+| RNF-06 | Respaldo y restauración | No acreditado. |
+| RNF-07 | Usabilidad | No acreditada evaluación con cinco usuarios. |
+| RNF-08 | Compatibilidad | Falta validación sistemática de Chrome y Edge. |
+| RNF-09 | Auditoría | Registro de algunos eventos de usuarios y movimientos; auditoría completa de cierres/ajustes y retención sin acreditar. |
 
-Verificación realizada al preparar el aporte: compilación de sintaxis Python; ejecución de pruebas bloqueada por dependencias Flask/Werkzeug no disponibles en el entorno. Registrar salida real de unittest y capturas Swagger en equipo local. No reutilizar resultados del proyecto FastAPI anterior como evidencia de Flask.
+## 4. Evidencias de pruebas de los integrantes
 
-## Prueba manual en PostgreSQL de desarrollo
-Tras migrar, si no existen usuarios/productos de prueba, ejecutar `python -m scripts.datos_demo` desde la raíz con el Python del entorno virtual. Anotar IDs reales. Usar una base nueva de desarrollo para evitar interferir con sesiones previas. Las rutas de abajo comienzan por `/api/`. Reemplazar U, P, S, C por números reales.
+- [Issue #7: pedidos y recepciones; incluye RF-02](pruebas/evidencias_issue_7.md): evidencias manuales del 10 y 11/12 y registros complementarios. Incluye creación de productos y pedidos, filtros, recepción parcial/total, rechazo de excesos y cancelados. No acredita duplicación de una operación durante un pedido pendiente.
+- [Issue #8: RF-03, RF-12 y RF-16](pruebas/evidencias_issue_8_rf03_rf12_rf16.md): resultado de 27 pruebas del 13/12 y evidencias manuales de stock mínimo, mayor promoción y pago exacto. Los códigos HTTP de tarjeta y transferencia no están documentados allí; se registraron ventas confirmadas.
+- Aportes de Isaac: el 10/12 se registraron cuatro pruebas iniciales aprobadas (0.750 s), posteriormente 14 con autorización, 18 con etiquetas y 24 con comprobantes (11.121 s). Se verificó en Swagger acceso sin token (401), permiso insuficiente (403), consultas autorizadas (200), ticket y facturación simulada; se obtuvo una etiqueta PDF y se comprobó digitalmente su código de barras. Estos resultados son históricos, no nuevas ejecuciones del 14/12.
+- Integración del 14/12: 27 pruebas aprobadas, migración vigente y árbol limpio sobre `main`. Los tres casos adicionales se concentran en RF-03, RF-12 y RF-16; RF-02 y RF-05/06/08 se sustentan además en evidencias manuales, no en una nueva suite específica de pedidos.
 
-1. `POST caja/abrir` con `{"usuario_id": U, "saldo_inicial": 20}` → 201. Repetir → 400. Guardar ID S.
-2. `POST clientes/` con `{"nombre":"Cliente Demo","identificacion":"DEMO-C001"}` → 201; guardar C. Repetir → 409. GET clientes/C → 200.
-3. `POST ventas/` con `{"sesion_caja_id": S,"usuario_id": U,"cliente_id": C,"metodo_pago":"Efectivo","detalles":[{"producto_id": P,"cantidad":2}]}` → 201, total 6 si precio 3 sin promoción. Una segunda venta con tarjeta y cantidad 1 → 3; una tercera sin cliente con transferencia y cantidad 1 → 3. No repetir ventas válidas.
-4. `POST caja/movimientos` con `{"sesion_caja_id": S,"usuario_id": U,"tipo":"Ingreso","concepto":"Cambio","importe":10}` → 201. Repetir con Egreso, importe 5 y concepto Gasto → 201. Egreso 100 → 400.
-5. `POST caja/cerrar` con `{"sesion_caja_id": S,"usuario_id": U,"saldo_contado":29}` → 200; esperado 20+6+10-5=31; diferencia -2. Intentar vender con sesión cerrada → 400.
-6. `GET reportes/inventario` → stock 6 si comenzó en 10. `GET reportes/ventas` con inicio/fin del día UTC → 4 unidades, 12 USD si solo se hicieron esas ventas. `GET reportes/caja/S` → efectivo 6, ingresos 10, egresos 5, diferencia -2. `GET clientes/C/historial` y `GET reportes/clientes-frecuentes` con las fechas → 2 compras del cliente por 9 USD, sin venta anónima. Ajustar cifras si existen otros datos/promociones.
+## 5. Guía de reproducción de pruebas manuales (versión actual)
 
-> Las secciones anteriores corresponden al plan de pruebas. Los resultados obtenidos se presentan a continuacion.
+Usar una base de desarrollo con datos ficticios, migrada y con usuarios de prueba. No eliminar ni alterar datos existentes para reproducir pruebas. Iniciar la aplicación con `run.py` y abrir Swagger en `http://127.0.0.1:5000/swagger`. Autenticarse con el perfil requerido y pulsar Authorize con `Bearer ` seguido del token. No conservar contraseñas ni tokens en evidencias.
 
-## Resultados de las pruebas realizadas
+### Caja, clientes, ventas y reportes
+
+Escenario de referencia: producto activo con precio USD 3, stock inicial 10, sin promociones, una caja de prueba y un cliente nuevo. Los IDs son los devueltos por el sistema. Los importes deben adaptarse si cambia el catálogo.
+
+1. Como cajero, `POST /api/caja/abrir` con `{"saldo_inicial":20}` → 201. Guardar ID S; repetir apertura con el mismo usuario → rechazo esperado 400.
+2. Como cajero, `POST /api/clientes/` con `{"nombre":"Cliente Demo","identificacion":"DEMO-C001"}` → 201; guardar C. Repetir → 409. Consulta por ID → 200.
+3. Como cajero, `POST /api/ventas/` con `{"sesion_caja_id":S,"cliente_id":C,"metodo_pago":"Efectivo","importe_recibido":6,"detalles":[{"producto_id":P,"cantidad":2}]}` → 201. Para una unidad con tarjeta, importe 3; una tercera venta anónima con transferencia, importe 3 y sin `cliente_id`. No repetir ventas válidas. Probar un importe incorrecto por separado → 400 sin cambio de stock.
+4. Como administrador, `POST /api/caja/movimientos` con `{"sesion_caja_id":S,"tipo":"Ingreso","concepto":"Cambio","importe":10}` → 201; egreso 5 → 201; egreso 100 → 400.
+5. Como cajero, `POST /api/caja/cerrar` con `{"sesion_caja_id":S,"saldo_contado":29}` → 200; saldo esperado 20+6+10-5=31; diferencia -2. Venta posterior con la sesión cerrada → 400.
+6. Como administrador, consultar reportes y el historial del cliente. Si solo se realizaron las ventas indicadas, stock final 6, ventas 4 unidades/USD 12, cliente identificado 2 compras/USD 9. Usar `inicio` y `fin` en UTC cuando corresponda; ajustar a los datos reales. El efectivo de ventas es USD 6 y la diferencia de caja -2.
+
+Los símbolos S, C y P del ejemplo se sustituyen por enteros reales antes de enviar el JSON. En caja, ventas y recepciones, el usuario se toma del token; no se necesita indicar `usuario_id`.
+
+### Productos, pedidos y promociones
+
+Reproducir los escenarios detallados en los dos documentos de evidencias de Issues #7 y #8. Verificar además la consulta de proveedor y movimientos. En pedidos, usar `fecha_inicio` y `fecha_fin` para filtrar por proveedor. No confundir una recepción adicional después de completar un pedido con una prueba de idempotencia mientras permanece pendiente.
+
+### Autorización y comprobantes
+
+- Sin token, consultar un reporte → 401. Con token de cajero → 403; con administrador → 200. Probar suplantación de `usuario_id` → 403. El ingreso/egreso es administrativo.
+- Administrador o bodeguero: descargar `GET /api/inventario/productos/{producto_id}/etiqueta.pdf` → 200 y PDF descargable; cajero → 403. Verificar código, nombre y precio vigente sin promociones; producto inactivo o código no representable → 422; inexistente → 404.
+- Administrador o cajero: consultar `GET /api/ventas/{venta_id}/ticket` → 200 para una venta confirmada. Repetir consulta y comprobar número, productos y total estables, sin duplicar venta.
+- En una venta nueva sin factura, enviar `POST /api/ventas/{venta_id}/factura` con `{"simulated_result":"rechazada"}`, luego con `{"simulated_result":"autorizada"}`; ambos → 200, misma factura. Repetir autorización → mismo identificador; revertir a rechazo → 409. Consultar con GET → 200. Venta inexistente → 404. Facturación solo académica.
+
+Esta sección es un procedimiento reproducible, no una declaración de nuevas pruebas ejecutadas. Los resultados reales anteriores están en las secciones 1 y 4 y en los anexos de evidencias.
+
+## 6. Declaración de uso de inteligencia artificial
+
+Herramienta utilizada por Isaac: ChatGPT (OpenAI). Se utilizó como apoyo para propuestas de código, comprensión de errores, configuración, pruebas, control de versiones y redacción técnica. Se integraron y probaron los cambios en el entorno local del estudiante. Los resúmenes de consultas no son transcripciones literales de prompts.
+
+| Consulta resumida | Aporte y revisión realizada |
+|---|---|
+| Implementar clientes y reportes por capas | Propuestas de servicios, repositorios y controladores; incorporación de categoría de producto mediante migración para RF-22. |
+| Configurar PostgreSQL, Git y pruebas | Instrucciones de instalación, migración y uso de Git; verificación con terminal y Swagger. |
+| Implementar autenticación y autorización | Propuestas de hash, tokens, revocación y control de permisos; comprobación de respuestas 401/403 y actor autenticado. |
+| Generar etiquetas PDF | Propuesta con ReportLab y Code 128; verificación de descarga y decodificación digital. |
+| Implementar tickets y facturación simulada | Separación de reglas de comprobantes y adaptador local, persistencia histórica y pruebas de reintento. |
+| Corregir pruebas fallidas de comprobantes | Se detectó una clave de pruebas demasiado corta; se corrigió únicamente la configuración de test y se repitió la suite hasta obtener 24 aprobadas. |
+| Actualizar documentación final | Revisión de rutas, cambios de ambos integrantes y resultados reales del 14/12; distinción entre evidencia, planes y limitaciones. |
+
+## 7. Limitaciones y siguientes verificaciones
+
+La aprobación del conjunto de pruebas y la integración en `main` respaldan los escenarios ejecutados, no el cumplimiento total de la SRS. Mantener identificadas las verificaciones pendientes de la matriz, especialmente concurrencia real en PostgreSQL, seguridad de despliegue y auditoría. El sistema es un backend académico: no dispone de interfaz final de usuario, impresión física de tickets ni facturación fiscal real. No se han realizado mediciones certificadas de cobertura, rendimiento, disponibilidad o usabilidad.
+
+## 8. Registro histórico de los primeros aportes (10/12/2026)
+
+El siguiente registro se conserva para trazabilidad del desarrollo. Sus cifras y estados corresponden a la etapa inicial; no sustituyen los resultados actuales de las secciones 1 a 4.
+
+### Resultados de las pruebas realizadas
 
 **Fecha de ejecución:** 10 de diciembre de 2026.
 
 **Entorno de desarrollo:** Python 3.12, Flask, PostgreSQL 17, Visual Studio Code y Swagger.
 
-### Pruebas automatizadas
+#### Pruebas automatizadas
 
 | Prueba | Resultado |
 |---|---|
@@ -45,7 +163,7 @@ Tras migrar, si no existen usuarios/productos de prueba, ejecutar `python -m scr
 
 Se ejecutaron cuatro pruebas automatizadas en 0.750 segundos, obteniendo un resultado satisfactorio, sin errores ni fallos.
 
-### Pruebas funcionales
+#### Pruebas funcionales
 
 | Operación | Código HTTP obtenido |
 |---|---|
@@ -63,7 +181,7 @@ Se ejecutaron cuatro pruebas automatizadas en 0.750 segundos, obteniendo un resu
 | Reporte de cierre de caja | 200 OK |
 | Reporte de clientes frecuentes | 200 OK |
 
-### Verificación de la base de datos y documentación
+#### Verificación de la base de datos y documentación
 
 - Conexión exitosa con PostgreSQL.
 - Cuatro migraciones aplicadas correctamente.
@@ -73,13 +191,13 @@ Se ejecutaron cuatro pruebas automatizadas en 0.750 segundos, obteniendo un resu
 
 Los resultados obtenidos permiten comprobar el funcionamiento de los escenarios evaluados en los módulos de Caja, Clientes y Reportes. Se mantienen pendientes las verificaciones de cobertura de otros requerimientos y los mecanismos de autenticación y autorización por roles.
 
-## Declaración de uso de inteligencia artificial
+### Declaración de uso de inteligencia artificial
 
 Herramienta utilizada: ChatGPT (OpenAI).
 
 Durante la construcción de la aplicación se utilizó inteligencia artificial como herramienta de apoyo para la implementación de funcionalidades, resolución de errores, comprensión del código y ejecución de pruebas.
 
-### Consultas realizadas
+#### Consultas realizadas
 
 A continuación, se presentan resúmenes de las consultas realizadas durante el desarrollo:
 
@@ -89,11 +207,11 @@ Ayudame a solucionar el error que aparece al ejecutar las pruebas automatizadas.
 ¿Como puedo configurar PostgreSQL y conectarlo con el proyecto Flask?
 ¿Como puedo comprobar que funcionan correctamente los servicios de caja, clientes y reportes mediante Swagger?
 
-### Aportes de la herramienta
+#### Aportes de la herramienta
 
 La herramienta proporcionó propuestas de código para los módulos de Clientes y Reportes, validaciones del módulo de Caja, pruebas automatizadas, instrucciones de configuración y documentación técnica.
 
-### Revisión crítica y validación
+#### Revisión crítica y validación
 
 Las propuestas fueron incorporadas y revisadas en el entorno de desarrollo local, considerando la arquitectura por capas definida para el proyecto.
 
@@ -102,51 +220,3 @@ Se identificó la necesidad de incorporar la categoría de productos para cumpli
 Posteriormente, se ejecutaron cuatro pruebas automatizadas, obteniendo resultados satisfactorios. También se verificó la integración con PostgreSQL y se realizaron pruebas funcionales mediante Swagger para comprobar el comportamiento de los servicios.
 
 La inteligencia artificial fue utilizada como apoyo durante el desarrollo. La revisión, ejecución, integración y validación de los cambios se realizaron en el entorno de trabajo del estudiante.
-
-## Plan de verificación de autorización (Issue #4)
-
-La política usa los actores de la SRS (secciones 3.2.1–3.2.3 y RNF-03). Como decisión de implementación, el administrador tiene acceso de supervisión; el cajero puede consultar catálogo y promociones. La política se aplica por operación y no constituye control individual de propiedad de recursos.
-
-| Escenario | Resultado esperado |
-|---|---|
-| Consultar reporte sin token | 401 |
-| Consultar reporte o ajustar stock con token de cajero | 403 |
-| Consultar productos con token de bodeguero | 200 |
-| Registrar ingreso/egreso con token de cajero | 403 |
-| Consultar historial de compras con token de cajero | 403 |
-| Abrir caja usando el ID de otro usuario | 403, sin nueva sesión |
-| Abrir caja sin usuario_id con token de cajero | 201, actor tomado del token |
-| Consultar reporte con token de administrador | 200 |
-
-Pruebas automatizadas añadidas: cobertura de rutas sin token, permisos por rol, identidad del actor, movimientos administrativos y documentación Swagger. Las pruebas anteriores se adaptan a tokens reales y a la separación de perfiles. Ejecutar el conjunto completo y registrar los resultados reales antes de cerrar el Issue. HTTPS, auditoría completa, concurrencia y verificación de los demás RNF siguen pendientes.
-
-
-## Plan de verificación de etiquetas (RF-09, Issue #5)
-
-`GET /api/inventario/productos/{producto_id}/etiqueta.pdf` devuelve un PDF descargable con nombre, precio de venta vigente del catálogo (sin promociones) y código registrado, en texto y Code 128. El bodeguero y el administrador pueden generarlo; la operación no altera el stock. Se rechazan productos inactivos o códigos no representables sin alterar su contenido (422).
-
-| Escenario | Resultado esperado |
-|---|---|
-| Descargar etiqueta de producto activo como bodeguero o administrador | 200, application/pdf, Content-Disposition attachment |
-| Solicitud sin token / como cajero | 401 / 403 |
-| Producto inexistente / inactivo | 404 / 422 |
-| Escanear etiqueta e identificar producto | Código registrado coincide con el catálogo; comprobar nombre y precio vigente |
-
-Ejecutar las pruebas automatizadas y registrar resultados reales. La lectura física del código de barras debe comprobarse con un lector o aplicación de escaneo; el encabezado PDF y las pruebas HTTP no sustituyen esa verificación. El ancho de etiqueta se ajusta para preservar legibilidad de códigos largos; el tamaño de impresión no está fijado en la SRS.
-
-
-## Plan de verificación de comprobantes (RF-13/RF-14, Issue #6)
-
-- RF-13: consultar ticket ya generado al confirmar la venta, sin volver a vender. Conservar nombre/código al vender mediante migración `b93f04a6c217`; las ventas anteriores no tienen esos datos históricos y se señalan explícitamente. Precios y descuentos se toman de los detalles persistidos.
-- RF-14: adaptador local configurable `FACTURACION_MODO=simulada`, sin llamadas al SRI. Guardar el estado y el identificador simulado asociados a la venta. Reintentar un rechazo sobre la misma factura; repetir autorización devuelve la misma factura; no se permite cambiar una autorización a rechazo. No se guarda historial separado de intentos ni se emite un documento fiscal.
-- Acceso por rol: administrador/cajero; bodeguero 403, sin token 401. Sigue pendiente el control de propiedad individual de ventas.
-
-| Escenario | Resultado esperado |
-|---|---|
-| Venta de USD 10, consultar ticket dos veces | 200, número único y estable, total 10, medio de pago; sin nuevo movimiento |
-| Cambio de nombre/precio de producto tras venta nueva | Ticket conserva datos históricos |
-| Solicitar rechazo y luego autorización | 200, misma factura, estados Rechazada y Autorizada |
-| Repetir autorización | 200, mismo identificador; no duplica ventas, pagos ni stock |
-| Venta inexistente / resultado inválido / revertir autorización | 404 / 400 / 409 |
-
-Ejecutar las pruebas y registrar sus resultados reales. La verificación automatizada usa SQLite temporal; la migración y el bloqueo concurrente deben verificarse aparte en PostgreSQL. La consulta de ticket es JSON imprimible mediante un cliente futuro; no se implementa impresión física.
